@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 256" width="100%" role="img" aria-label="PCR duplicates and UMIs" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<rect width="660" height="256" fill="white"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f7288"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a92a2a"/></marker></defs>
+<text x="330" y="16" font-size="12" fill="#16212e" text-anchor="middle" font-weight="bold">Why UMIs are needed: PCR duplicates vs independent molecules</text>
+<rect x="20" y="34" width="310" height="210" rx="4" fill="white" stroke="#d9e1ea" stroke-width="1" />
+<text x="175" y="52" font-size="10.5" fill="#a92a2a" text-anchor="middle" font-weight="bold">Without UMIs</text>
+<text x="175" y="66" font-size="8.2" fill="#5f7288" text-anchor="middle" font-weight="normal">identical start positions look like duplicates</text>
+<rect x="40" y="78" width="270" height="12" rx="2" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<line x1="60" y1="104" x2="220" y2="104" stroke="#0b5d8f" stroke-width="8" stroke-linecap="round"/>
+<text x="50" y="107.5" font-size="7.5" fill="#5f7288" text-anchor="end" font-weight="normal">r1</text>
+<line x1="60" y1="130" x2="220" y2="130" stroke="#0b5d8f" stroke-width="8" stroke-linecap="round"/>
+<text x="50" y="133.5" font-size="7.5" fill="#5f7288" text-anchor="end" font-weight="normal">r2</text>
+<line x1="60" y1="156" x2="220" y2="156" stroke="#0b5d8f" stroke-width="8" stroke-linecap="round"/>
+<text x="50" y="159.5" font-size="7.5" fill="#5f7288" text-anchor="end" font-weight="normal">r3</text>
+<line x1="60" y1="182" x2="220" y2="182" stroke="#0b5d8f" stroke-width="8" stroke-linecap="round"/>
+<text x="50" y="185.5" font-size="7.5" fill="#5f7288" text-anchor="end" font-weight="normal">r4</text>
+<text x="175" y="222" font-size="9" fill="#a92a2a" text-anchor="middle" font-weight="bold">3 of 4 discarded as duplicates</text>
+<text x="175" y="236" font-size="8.2" fill="#5f7288" text-anchor="middle" font-weight="normal">real signal is lost</text>
+<rect x="350" y="34" width="310" height="210" rx="4" fill="white" stroke="#d9e1ea" stroke-width="1" />
+<text x="505" y="52" font-size="10.5" fill="#0e7c6b" text-anchor="middle" font-weight="bold">With UMIs</text>
+<text x="505" y="66" font-size="8.2" fill="#5f7288" text-anchor="middle" font-weight="normal">different tags prove independent molecules</text>
+<rect x="370" y="78" width="270" height="12" rx="2" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<line x1="390" y1="104" x2="550" y2="104" stroke="#0b5d8f" stroke-width="8" stroke-linecap="round"/>
+<rect x="556" y="96" width="42" height="16" rx="3" fill="#e3f3e8" stroke="#0e7c6b" stroke-width="1" />
+<text x="577" y="108" font-size="8" fill="#0e7c6b" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">AACC</text>
+<text x="380" y="107.5" font-size="7.5" fill="#5f7288" text-anchor="end" font-weight="normal">r1</text>
+<line x1="390" y1="130" x2="550" y2="130" stroke="#0b5d8f" stroke-width="8" stroke-linecap="round"/>
+<rect x="556" y="122" width="42" height="16" rx="3" fill="#e3f3e8" stroke="#0e7c6b" stroke-width="1" />
+<text x="577" y="134" font-size="8" fill="#0e7c6b" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">GGTA</text>
+<text x="380" y="133.5" font-size="7.5" fill="#5f7288" text-anchor="end" font-weight="normal">r2</text>
+<line x1="390" y1="156" x2="550" y2="156" stroke="#0b5d8f" stroke-width="8" stroke-linecap="round"/>
+<rect x="556" y="148" width="42" height="16" rx="3" fill="#e3f3e8" stroke="#0e7c6b" stroke-width="1" />
+<text x="577" y="160" font-size="8" fill="#0e7c6b" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">TTCG</text>
+<text x="380" y="159.5" font-size="7.5" fill="#5f7288" text-anchor="end" font-weight="normal">r3</text>
+<line x1="390" y1="182" x2="550" y2="182" stroke="#0b5d8f" stroke-width="8" stroke-linecap="round"/>
+<rect x="556" y="174" width="42" height="16" rx="3" fill="#fbe6e6" stroke="#a92a2a" stroke-width="1" />
+<text x="577" y="186" font-size="8" fill="#a92a2a" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">AACC</text>
+<text x="380" y="185.5" font-size="7.5" fill="#5f7288" text-anchor="end" font-weight="normal">r4</text>
+<text x="505" y="222" font-size="9" fill="#0e7c6b" text-anchor="middle" font-weight="bold">3 distinct molecules + 1 true duplicate</text>
+<text x="505" y="236" font-size="8.2" fill="#5f7288" text-anchor="middle" font-weight="normal">accurate molecular count</text>
+</svg>

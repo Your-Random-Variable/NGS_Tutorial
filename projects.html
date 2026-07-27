@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>19. Practice projects &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" class="active" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 19. Practice projects</div>
+    <h1>19. Practice projects</h1><p class="lede">Seven graded projects using free public data. Finishing these is what turns reading into skill.</p><div class="callout tip"><div class="c-title">Pro tip</div><div><p>Do them in order. Each one builds on the last, and each ends with a deliverable you can put in a GitHub portfolio. Write a short README for every project stating the question, the data, the methods with versions, and the conclusion &mdash; that habit alone will put you ahead of most beginners.</p></div></div><h2 id="project-1-mdash-e-coli-variant-calling-beginner-3-hours">Project 1 &mdash; E. coli variant calling (beginner, ~3 hours)</h2><dl class="kv"><dt>Goal</dt><dd>Complete a DNA variant-calling pipeline end to end on a small genome.</dd><dt>Data</dt><dd>E. coli K-12 MG1655 reference (NCBI: GCF_000005845.2) + any SRA run, e.g. SRR2584866 (~4 Mb genome, tiny files).</dd><dt>Skills</dt><dd>Chapters 3&ndash;7.</dd></dl><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">mkdir -p ecoli/{raw,ref,qc,bam,vcf} &amp;&amp; cd ecoli
+
+# Data
+fastq-dump --split-files --gzip -X 500000 SRR2584866 -O raw/
+datasets download genome accession GCF_000005845.2 --include genome
+unzip ncbi_dataset.zip &amp;&amp; cp ncbi_dataset/data/*/*.fna ref/ecoli.fa
+
+# Pipeline
+fastqc raw/*.fastq.gz -o qc/ &amp;&amp; multiqc qc -o qc
+fastp -i raw/SRR2584866_1.fastq.gz -I raw/SRR2584866_2.fastq.gz \
+      -o raw/t1.fq.gz -O raw/t2.fq.gz -h qc/fastp.html -w 4
+bwa index ref/ecoli.fa &amp;&amp; samtools faidx ref/ecoli.fa
+bwa mem -t 4 -R '@RG\tID:s1\tSM:s1\tPL:ILLUMINA' ref/ecoli.fa raw/t1.fq.gz raw/t2.fq.gz \
+  | samtools sort -o bam/s1.bam - &amp;&amp; samtools index bam/s1.bam
+samtools flagstat bam/s1.bam
+bcftools mpileup -f ref/ecoli.fa bam/s1.bam -Ou \
+  | bcftools call -mv -Ov | bcftools norm -f ref/ecoli.fa -m -both &gt; vcf/raw.vcf
+bcftools filter -e 'QUAL&lt;30 || DP&lt;10' vcf/raw.vcf &gt; vcf/filtered.vcf
+grep -vc "^#" vcf/filtered.vcf</code></pre></div><ul class="bullets"><li><b>Deliverable:</b> a MultiQC report, a filtered VCF, a one-paragraph summary of how many SNPs vs indels you found and what your filtering removed.</li><li><b>Stretch:</b> annotate with SnpEff, and view the top variants in IGV.</li></ul><h2 id="project-2-mdash-human-rna-seq-differential-expression-intermediate-1-day">Project 2 &mdash; Human RNA-seq differential expression (intermediate, ~1 day)</h2><dl class="kv"><dt>Goal</dt><dd>Produce a defensible DE gene list with QC, PCA and enrichment.</dd><dt>Data</dt><dd>GEO series with 3v3 or more replicates, e.g. the airway smooth muscle dataset (GSE52778, dexamethasone-treated) &mdash; also available preprocessed as the Bioconductor <code>airway</code> package if you want to skip alignment.</dd><dt>Skills</dt><dd>Chapters 5, 6, 9, 16.</dd></dl><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Fast route: Salmon on a subset, then DESeq2
+for s in SRR1039508 SRR1039509 SRR1039512 SRR1039513 SRR1039516 SRR1039517; do
+  fasterq-dump $s --split-files -e 4 -O raw/ &amp;&amp; gzip raw/${s}_*.fastq
+  salmon quant -i refs/salmon_index -l A -1 raw/${s}_1.fastq.gz -2 raw/${s}_2.fastq.gz \
+    --validateMappings -p 8 -o quant/$s
+done</code></pre></div><ol class="steps"><li>Build the metadata table (sample, condition, cell line as batch).</li><li>tximport &rarr; DESeq2 with <code>~ cell + dex</code>.</li><li>PCA and sample-distance heatmap &mdash; does PC1 separate treatment or cell line?</li><li>Volcano plot, top-40 heatmap, results CSV.</li><li>GO/GSEA enrichment with the correct universe.</li><li><b>Deliverable:</b> an R Markdown report with figures and a short interpretation. Known positive control: <code>DUSP1</code>, <code>KLF15</code>, <code>PER1</code> should go up with dexamethasone.</li></ol><h2 id="project-3-mdash-10x-pbmc-single-cell-intermediate-1-day">Project 3 &mdash; 10x PBMC single-cell (intermediate, ~1 day)</h2><dl class="kv"><dt>Goal</dt><dd>Take a droplet dataset to annotated cell types.</dd><dt>Data</dt><dd>10x Genomics free public PBMC datasets (e.g. 'PBMCs from a Healthy Donor, 3k or 10k cells') &mdash; download the filtered feature-barcode matrix directly, no alignment needed.</dd><dt>Skills</dt><dd>Chapter 10.</dd></dl><ol class="steps"><li>QC violin plots; justify your thresholds in writing.</li><li>Scrublet doublet removal.</li><li>Normalise, HVGs, PCA, neighbours, UMAP, Leiden at resolutions 0.2 / 0.5 / 1.0.</li><li>Marker genes per cluster; annotate with canonical PBMC markers.</li><li>Cross-check with CellTypist and report where the two disagree and why.</li><li><b>Deliverable:</b> an annotated UMAP, a marker dot plot, and a table of cell-type proportions.</li></ol><h2 id="project-4-mdash-atac-seq-peak-calling-intermediate-1-day">Project 4 &mdash; ATAC-seq peak calling (intermediate, ~1 day)</h2><dl class="kv"><dt>Goal</dt><dd>Call reproducible peaks and connect them to gene regulation.</dd><dt>Data</dt><dd>ENCODE ATAC-seq for a cell line such as GM12878 or K562 (download FASTQ or the released BAMs).</dd><dt>Skills</dt><dd>Chapters 6, 11.</dd></dl><ol class="steps"><li>Align with Bowtie2, filter chrM/duplicates/blacklist, report the chrM fraction.</li><li>Fragment size distribution &mdash; can you see the nucleosome ladder?</li><li>TSS enrichment score and FRiP.</li><li>MACS3 peaks on two replicates, then IDR.</li><li>Annotate peaks (ChIPseeker), run HOMER motifs.</li><li><b>Deliverable:</b> a QC panel, a peak annotation pie chart, the top 10 enriched motifs, and a screenshot of a promoter region in IGV.</li></ol><h2 id="project-5-mdash-bacterial-genome-assembly-intermediate-half-day">Project 5 &mdash; Bacterial genome assembly (intermediate, ~half day)</h2><dl class="kv"><dt>Goal</dt><dd>Produce and validate a complete bacterial genome.</dd><dt>Data</dt><dd>Any ONT + Illumina bacterial pair on SRA, or the Unicycler/Trycycler tutorial datasets.</dd><dt>Skills</dt><dd>Chapters 14, 15.</dd></dl><ol class="steps"><li>NanoPlot the reads; report N50 and yield.</li><li>Assemble with Flye; polish with Medaka and then Polypolish.</li><li>QUAST + BUSCO + Merqury QV before and after polishing &mdash; quantify the improvement.</li><li>Annotate with Bakta.</li><li><b>Deliverable:</b> a table comparing draft vs polished assembly metrics, and a statement of how many chromosomes/plasmids you recovered.</li></ol><h2 id="project-6-mdash-plant-gwas-on-a-rice-diversity-panel-intermediate-1-day">Project 6 &mdash; Plant GWAS on a rice diversity panel (intermediate, ~1 day)</h2><dl class="kv"><dt>Goal</dt><dd>Run a population-scale genotype-to-phenotype analysis and defend the population structure correction.</dd><dt>Data</dt><dd>Rice SNP-Seek (3K Rice Genomes) genotypes plus a public phenotype table, or any GBS dataset on SRA with matching trait data.</dd><dt>Skills</dt><dd>Chapter 16, plus chapters 6, 7 and 17.</dd></dl><ol class="steps"><li>Filter the VCF: <code>--max-missing 0.9 --maf 0.05 --minQ 30</code>, then impute with Beagle.</li><li>Run PCA and ADMIXTURE. Rice splits strongly into indica and japonica &mdash; confirm you can see it.</li><li>GWAS with GEMMA (kinship + 3 PCs). Produce Manhattan and QQ plots and report &lambda;.</li><li>Check whether any peak overlaps a known yield locus (<i>Gn1a</i>, <i>GS3</i>, <i>DEP1</i>).</li><li>Re-run the GWAS <i>without</i> structure correction and compare the QQ plots &mdash; this is the single most instructive experiment in the whole project.</li><li><b>Deliverable:</b> Manhattan + QQ plots for both models, &lambda; values, and a short paragraph on why correction matters.</li></ol><h2 id="project-7-mdash-build-a-nextflow-pipeline-advanced-2-days">Project 7 &mdash; Build a Nextflow pipeline (advanced, ~2 days)</h2><dl class="kv"><dt>Goal</dt><dd>Convert project 1, 2 or 6 into a reproducible, resumable, containerised pipeline.</dd><dt>Skills</dt><dd>Chapter 18, plus everything before it.</dd></dl><ol class="steps"><li>Write <code>main.nf</code> with processes for QC, trim, align, call, report.</li><li>Add a <code>nextflow.config</code> with local/slurm and docker/conda profiles.</li><li>Parameterise inputs with a samplesheet CSV.</li><li>Verify <code>-resume</code> works by deleting one output and rerunning.</li><li>Publish to GitHub with a README, an example samplesheet and a test profile.</li><li><b>Deliverable:</b> a public repository someone else can clone and run in one command.</li></ol><h2 id="where-to-find-more-data">Where to find more data</h2><div class="tablewrap"><table class=""><thead><tr><th>Source</th><th>Good for</th></tr></thead><tbody><tr><td>SRA / ENA</td><td>Any raw reads; use ENA for direct FASTQ download links</td></tr><tr><td>GEO</td><td>Processed matrices &mdash; skip straight to the analysis</td></tr><tr><td>ENCODE portal</td><td>Uniformly processed ChIP/ATAC/RNA with quality metrics you can compare against</td></tr><tr><td>10x Genomics datasets page</td><td>Free single-cell matrices of every flavour</td></tr><tr><td>Genome in a Bottle</td><td>Truth sets for benchmarking your variant pipeline</td></tr><tr><td>Galaxy training datasets</td><td>Small, curated, designed for teaching</td></tr><tr><td>nf-core test datasets</td><td>Tiny inputs for pipeline development</td></tr><tr><td>Zenodo / figshare</td><td>Supplementary data from papers</td></tr></tbody></table></div><h2 id="building-a-portfolio">Building a portfolio</h2><ul class="bullets"><li>One public repository per project, each with a README stating question, data, methods, versions, results.</li><li>Include the figures directly in the README so a reviewer sees output without running anything.</li><li>Write your analysis as an R Markdown or Jupyter notebook that knits/executes cleanly from top to bottom.</li><li>Add an <code>environment.yml</code> so anyone can reproduce it.</li><li>Write a short blog post or LinkedIn summary of one interesting thing you learned per project &mdash; explaining is how you find the gaps in your understanding.</li></ul>
+    <nav class="pager"><a class="pg prev" href="pipelines.html"><span>&larr; Previous</span><b>18. Nextflow &amp; Snakemake</b></a><a class="pg next" href="cheatsheet.html"><span>Next &rarr;</span><b>Command cheat sheet</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

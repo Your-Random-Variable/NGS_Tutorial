@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. File formats &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" class="active" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 3. File formats</div>
+    <h1>3. File formats</h1><p class="lede">FASTQ, SAM/BAM/CRAM, VCF, BED, GTF/GFF, FASTA and friends &mdash; the exact layout of every field you will touch.</p><div class="callout key"><div class="c-title">Key idea</div><div><p>Bioinformatics is mostly the art of moving between a dozen text formats without corrupting them. If you truly understand FASTQ, SAM, VCF, BED and GTF, you can debug almost any pipeline failure.</p></div></div><h2 id="3-1-fasta-mdash-sequences">3.1 FASTA &mdash; sequences</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">example.fa</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-text">&gt;chr1 dna:chromosome chromosome:GRCh38:1:1:248956422:1 REF
+NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+TAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCC
+&gt;ENSP00000493376 pep primary_assembly
+MSKGEELFTGVVPILVELDGDVNGHKFSVSGEGEGDATYGKLTLKFICTT</code></pre></div><ul class="bullets"><li>Header line starts with <code>&gt;</code>; the first whitespace-delimited token is the <b>sequence ID</b>, the rest is free-text description.</li><li>Sequence lines are usually wrapped at 60 or 80 characters.</li><li><code>N</code> = unknown base. IUPAC ambiguity codes (R, Y, S, W, K, M...) may appear.</li><li>Companion index <code>.fai</code> (from <code>samtools faidx</code>) allows instant random access to any region.</li></ul><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">samtools faidx genome.fa                 # create genome.fa.fai
+samtools faidx genome.fa chr1:1000-1100  # pull one region instantly
+cut -f1,2 genome.fa.fai | head -3        # chromosome names and lengths</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>&gt;chr1:1000-1100
+NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+chr1    248956422
+chr2    242193529
+chr3    198295559</code></pre></div><h2 id="3-2-fastq-mdash-reads-with-qualities">3.2 FASTQ &mdash; reads with qualities</h2><p>Four lines per read, always in this order. The most common corruption in the wild is a truncated file whose last record is incomplete.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">sample_R1.fastq</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-text">@A00519:243:HKNVTDRXX:1:1101:5827:1000 1:N:0:ATCACGAT
+GATCGGAAGAGCACACGTCTGAACTCCAGTCACATCACGATCTCGTATGCCGTCTTCTGC
++
+FFFFFFFFFFFFFFFFFFFFFFFFF:FFFFF,FFFFFF:FFF,FF:FFFFFFF,F,,FF#</code></pre></div><div class="tablewrap"><table class=""><thead><tr><th>Line</th><th>Content</th><th>Notes</th></tr></thead><tbody><tr><td>1</td><td><code>@</code> + read identifier + optional description</td><td>Must start with @</td></tr><tr><td>2</td><td>The base sequence</td><td>ACGTN</td></tr><tr><td>3</td><td><code>+</code>, optionally repeating the identifier</td><td>Separator</td></tr><tr><td>4</td><td>Quality string, same length as line 2</td><td>Phred+33 ASCII</td></tr></tbody></table></div><h3 id="decoding-an-illumina-read-header">Decoding an Illumina read header</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">header anatomy</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-text">@A00519:243:HKNVTDRXX:1:1101:5827:1000 1:N:0:ATCACGAT
+ |      |   |          | |    |    |   | | |  |
+ |      |   |          | |    |    |   | | |  +-- index (barcode) sequence
+ |      |   |          | |    |    |   | | +----- control bits (0 = none)
+ |      |   |          | |    |    |   | +------- filtered? Y = failed chastity filter
+ |      |   |          | |    |    |   +--------- member of pair (1 or 2)
+ |      |   |          | |    |    +------------- y coordinate on tile
+ |      |   |          | |    +------------------ x coordinate on tile
+ |      |   |          | +----------------------- tile number
+ |      |   |          +------------------------- lane
+ |      |   +------------------------------------ flow cell ID
+ |      +---------------------------------------- run number
+ +----------------------------------------------- instrument name</code></pre></div><h3 id="everyday-fastq-commands">Everyday FASTQ commands</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Count reads (4 lines each) in a gzipped FASTQ - fast and safe
+echo $(( $(zcat sample_R1.fastq.gz | wc -l) / 4 ))
+
+# Same thing with seqkit, plus length stats
+seqkit stats sample_R1.fastq.gz sample_R2.fastq.gz
+
+# Peek at the first two records
+zcat sample_R1.fastq.gz | head -8
+
+# Verify R1 and R2 have identical read counts (they must)
+paste &lt;(zcat sample_R1.fastq.gz | wc -l) &lt;(zcat sample_R2.fastq.gz | wc -l)
+
+# Subsample 100k read pairs reproducibly for testing
+seqkit sample -s 42 -n 100000 sample_R1.fastq.gz -o test_R1.fastq.gz</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>file                  format  type   num_seqs        sum_len  min_len  avg_len  max_len
+sample_R1.fastq.gz    FASTQ   DNA   24,881,354  3,732,203,100      150      150      150
+sample_R2.fastq.gz    FASTQ   DNA   24,881,354  3,732,203,100      150      150      150</code></pre></div><h2 id="3-3-sam-bam-cram-mdash-alignments">3.3 SAM / BAM / CRAM &mdash; alignments</h2><p>SAM is the human-readable alignment format; BAM is its compressed binary twin; CRAM is a further reference-based compression (30&ndash;60% smaller than BAM, but you must keep the exact reference FASTA).</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">aln.sam</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-text">@HD     VN:1.6  SO:coordinate
+@SQ     SN:chr1 LN:248956422
+@RG     ID:S1   SM:sample1  PL:ILLUMINA  LB:lib1  PU:HKNVTDRXX.1
+@PG     ID:bwa  PN:bwa  VN:0.7.17  CL:bwa mem -t 8 genome.fa R1.fq.gz R2.fq.gz
+readA   99      chr1    10001   60      150M    =       10250   399   GATTACA...   FFFF...  NM:i:1  MD:Z:75A74  AS:i:145
+readA   147     chr1    10250   60      8S142M  =       10001  -399   TTAGGGC...   FFFF...  NM:i:0  MD:Z:142   AS:i:142</code></pre></div><h3 id="the-eleven-mandatory-sam-columns">The eleven mandatory SAM columns</h3><div class="tablewrap"><table class=""><thead><tr><th>#</th><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>1</td><td>QNAME</td><td>Read name; mates share it</td></tr><tr><td>2</td><td>FLAG</td><td>Bitwise flags (see below)</td></tr><tr><td>3</td><td>RNAME</td><td>Reference sequence name (chromosome), or * if unmapped</td></tr><tr><td>4</td><td>POS</td><td>1-based leftmost mapping position</td></tr><tr><td>5</td><td>MAPQ</td><td>Mapping quality; 255 = unavailable, 0 = multi-mapping</td></tr><tr><td>6</td><td>CIGAR</td><td>How the read aligns: M/I/D/N/S/H/P/=/X</td></tr><tr><td>7</td><td>RNEXT</td><td>Reference of the mate; <code>=</code> means same</td></tr><tr><td>8</td><td>PNEXT</td><td>Position of the mate</td></tr><tr><td>9</td><td>TLEN</td><td>Observed template (insert) length, signed</td></tr><tr><td>10</td><td>SEQ</td><td>The read sequence</td></tr><tr><td>11</td><td>QUAL</td><td>Phred+33 qualities</td></tr></tbody></table></div><h3 id="flag-bits">FLAG bits</h3><div class="tablewrap"><table class=""><thead><tr><th>Bit</th><th>Value</th><th>Meaning</th></tr></thead><tbody><tr><td>0x1</td><td>1</td><td>Read is paired</td></tr><tr><td>0x2</td><td>2</td><td>Properly paired (both mates aligned as expected)</td></tr><tr><td>0x4</td><td>4</td><td>Read unmapped</td></tr><tr><td>0x8</td><td>8</td><td>Mate unmapped</td></tr><tr><td>0x10</td><td>16</td><td>Read reverse strand</td></tr><tr><td>0x20</td><td>32</td><td>Mate reverse strand</td></tr><tr><td>0x40</td><td>64</td><td>First in pair (R1)</td></tr><tr><td>0x80</td><td>128</td><td>Second in pair (R2)</td></tr><tr><td>0x100</td><td>256</td><td>Secondary alignment</td></tr><tr><td>0x200</td><td>512</td><td>Failed vendor QC</td></tr><tr><td>0x400</td><td>1024</td><td>PCR or optical duplicate</td></tr><tr><td>0x800</td><td>2048</td><td>Supplementary alignment (chimeric/split read)</td></tr></tbody></table></div><p>So FLAG 99 = 1 + 2 + 32 + 64 = paired, properly paired, mate reversed, first in pair. Decode any flag with <code>samtools flags 99</code> or the Broad's online 'Explain SAM flags' tool.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">samtools flags 99
+samtools flags PAIRED,PROPER_PAIR,MREVERSE,READ1</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>0x63    99      PAIRED,PROPER_PAIR,MREVERSE,READ1
+0x63    99      PAIRED,PROPER_PAIR,MREVERSE,READ1</code></pre></div><h3 id="reading-cigar-strings">Reading CIGAR strings</h3><div class="tablewrap"><table class=""><thead><tr><th>Op</th><th>Name</th><th>Consumes query</th><th>Consumes reference</th><th>Meaning</th></tr></thead><tbody><tr><td>M</td><td>match/mismatch</td><td>yes</td><td>yes</td><td>Aligned, but could be a mismatch</td></tr><tr><td>I</td><td>insertion</td><td>yes</td><td>no</td><td>Bases in read not in reference</td></tr><tr><td>D</td><td>deletion</td><td>no</td><td>yes</td><td>Bases in reference not in read</td></tr><tr><td>N</td><td>skipped</td><td>no</td><td>yes</td><td>Intron in RNA-seq alignment</td></tr><tr><td>S</td><td>soft clip</td><td>yes</td><td>no</td><td>Present in SEQ but not aligned &mdash; key SV evidence</td></tr><tr><td>H</td><td>hard clip</td><td>no</td><td>no</td><td>Removed from SEQ entirely</td></tr><tr><td>=</td><td>sequence match</td><td>yes</td><td>yes</td><td>Explicit match</td></tr><tr><td>X</td><td>mismatch</td><td>yes</td><td>yes</td><td>Explicit mismatch</td></tr></tbody></table></div><figure class="sfig"><div class="sfig-img"><img src="assets/fig/cigar.svg" alt="The CIGAR string records exactly how a read aligns. S (soft clip) and N (skipped region) carry the most biological meaning: clusters of soft clips mark structural variant breakpoints, and N marks an intron in RNA-seq." loading="lazy"></div><figcaption><b>Figure 1.</b> The CIGAR string records exactly how a read aligns. <code>S</code> (soft clip) and <code>N</code> (skipped region) carry the most biological meaning: clusters of soft clips mark structural variant breakpoints, and <code>N</code> marks an intron in RNA-seq.<span class="fig-note">Schematic.</span></figcaption></figure><p><code>8S142M</code> means the first 8 bases were clipped off and 142 aligned. A pile of soft-clips at the same coordinate is the classic signature of a structural variant breakpoint.</p><h3 id="essential-samtools-operations">Essential samtools operations</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># SAM -&gt; sorted BAM -&gt; index (the canonical trio)
+samtools view -@ 4 -bS aln.sam | samtools sort -@ 4 -o aln.sorted.bam -
+samtools index aln.sorted.bam
+
+# Human-readable view of a region
+samtools view aln.sorted.bam chr1:1,000,000-1,000,500 | head
+
+# Alignment summary
+samtools flagstat aln.sorted.bam
+
+# Keep only properly paired, primary, MAPQ&gt;=30 reads
+samtools view -b -f 2 -F 0x900 -q 30 aln.sorted.bam -o clean.bam
+
+# Depth at every position of a region, and mean depth genome-wide
+samtools depth -r chr1:1000000-1000010 aln.sorted.bam
+samtools coverage aln.sorted.bam | head -3
+
+# Convert to CRAM to save disk (keep the reference forever!)
+samtools view -T genome.fa -C -o aln.cram aln.sorted.bam</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>49762708 + 0 in total (QC-passed reads + QC-failed reads)
+0 + 0 secondary
+84312 + 0 supplementary
+1218994 + 0 duplicates
+49551201 + 0 mapped (99.58% : N/A)
+49678396 + 0 paired in sequencing
+24839198 + 0 read1
+24839198 + 0 read2
+48901234 + 0 properly paired (98.44% : N/A)
+49402118 + 0 with itself and mate mapped
+65071 + 0 singletons (0.13% : N/A)</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>Read those numbers as a checklist: mapped &gt;95%, properly paired &gt;90%, duplicates &lt;20%, singletons &lt;1%. Big deviations mean contamination, wrong reference, or a failed library.</p></div></div><h2 id="3-4-vcf-mdash-variants">3.4 VCF &mdash; variants</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">variants.vcf</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-text">##fileformat=VCFv4.2
+##reference=file:///ref/GRCh38.fa
+##contig=&lt;ID=chr1,length=248956422&gt;
+##INFO=&lt;ID=DP,Number=1,Type=Integer,Description="Total depth"&gt;
+##INFO=&lt;ID=AF,Number=A,Type=Float,Description="Allele frequency"&gt;
+##FORMAT=&lt;ID=GT,Number=1,Type=String,Description="Genotype"&gt;
+##FORMAT=&lt;ID=AD,Number=R,Type=Integer,Description="Allelic depths"&gt;
+##FILTER=&lt;ID=LowQual,Description="Low quality"&gt;
+#CHROM  POS     ID          REF  ALT  QUAL   FILTER  INFO              FORMAT      sample1
+chr1    17385   rs123456    G    A    842.7  PASS    DP=54;AF=0.5      GT:AD:DP:GQ 0/1:27,27:54:99
+chr1    69511   .           A    G    1502   PASS    DP=88;AF=1.0      GT:AD:DP:GQ 1/1:0,88:88:99
+chr1    99881   .           CTT  C    311.2  LowQual DP=19;AF=0.5      GT:AD:DP:GQ 0/1:10,9:19:42</code></pre></div><dl class="kv"><dt>Header <code>##</code></dt><dd>Metadata: reference, contigs, and the definition of every INFO/FORMAT/FILTER key used below.</dd><dt><code>#CHROM</code> line</dt><dd>Column names; sample names start at column 10.</dd><dt>QUAL</dt><dd>Phred-scaled confidence that a variant exists at this site (not that the genotype is right).</dd><dt>FILTER</dt><dd><code>PASS</code>, <code>.</code> (not filtered), or the names of failed filters.</dd><dt>INFO</dt><dd>Site-level annotations, semicolon-separated key=value.</dd><dt>FORMAT</dt><dd>Colon-separated keys describing each sample column.</dd><dt>GT</dt><dd><code>0/0</code> hom-ref, <code>0/1</code> het, <code>1/1</code> hom-alt, <code>./.</code> no call. A <code>|</code> means phased.</dd><dt>AD</dt><dd>Reads supporting ref,alt. <code>27,27</code> at DP 54 is a textbook heterozygote.</dd><dt>GQ</dt><dd>Phred confidence in the genotype call specifically.</dd></dl><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Indel representation.</b> The deletion of <code>TT</code> is written with an anchor base: REF=<code>CTT</code>, ALT=<code>C</code> at the position of the anchor. Because the same indel can be written several ways, always <b>normalise</b> before comparing VCFs: <code>bcftools norm -f ref.fa -m -both in.vcf.gz -Oz -o norm.vcf.gz</code>.</p></div></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Compress, index and inspect
+bgzip -c variants.vcf &gt; variants.vcf.gz &amp;&amp; tabix -p vcf variants.vcf.gz
+bcftools stats variants.vcf.gz | grep "^SN"
+
+# Pull a clean table out of a VCF - the single most useful bcftools command
+bcftools query -f '%CHROM\t%POS\t%REF\t%ALT\t%QUAL[\t%GT\t%AD]\n' variants.vcf.gz | head
+
+# Keep only PASS SNPs with depth over 20
+bcftools view -f PASS -v snps -i 'INFO/DP&gt;20' variants.vcf.gz -Oz -o filtered.vcf.gz</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>SN      0       number of samples:      1
+SN      0       number of records:      4823191
+SN      0       number of SNPs: 4109883
+SN      0       number of indels:       713308
+chr1    17385   G       A       842.7   0/1     27,27
+chr1    69511   A       G       1502    1/1     0,88</code></pre></div><h2 id="3-5-bed-mdash-genomic-intervals">3.5 BED &mdash; genomic intervals</h2><p>Minimal, tab-separated, and <b>0-based half-open</b>: <code>chr1 0 100</code> is the first 100 bases. This off-by-one difference from 1-based formats (SAM, VCF, GTF) is the most common silent bug in genomics.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">peaks.bed</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-text">chr1    1000    2000    peak_1    850     +
+chr1    5000    5500    peak_2    412     -
+chr2    100000  100250  peak_3    1204    +</code></pre></div><figure class="sfig"><div class="sfig-img"><img src="assets/fig/coordinates.svg" alt="The single most common silent bug in genomics. BED is 0-based and half-open; SAM, VCF and GTF are 1-based and inclusive. The same three bases are written 2 5 in BED and 3 5 in VCF." loading="lazy"></div><figcaption><b>Figure 2.</b> The single most common silent bug in genomics. BED is 0-based and half-open; SAM, VCF and GTF are 1-based and inclusive. The same three bases are written <code>2 5</code> in BED and <code>3 5</code> in VCF.<span class="fig-note">Schematic.</span></figcaption></figure><div class="tablewrap"><table class=""><thead><tr><th>Col</th><th>Name</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td>1</td><td>chrom</td><td>yes</td><td>Chromosome name</td></tr><tr><td>2</td><td>chromStart</td><td>yes</td><td>0-based start</td></tr><tr><td>3</td><td>chromEnd</td><td>yes</td><td>End, exclusive</td></tr><tr><td>4</td><td>name</td><td>no</td><td>Feature label</td></tr><tr><td>5</td><td>score</td><td>no</td><td>0&ndash;1000</td></tr><tr><td>6</td><td>strand</td><td>no</td><td>+ / - / .</td></tr><tr><td>7&ndash;12</td><td>thickStart, thickEnd, itemRgb, blockCount, blockSizes, blockStarts</td><td>no</td><td>Display/exon structure (BED12)</td></tr></tbody></table></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Interval arithmetic with bedtools
+bedtools intersect -a peaks.bed -b genes.bed -wa -wb &gt; peaks_in_genes.txt
+bedtools intersect -a peaks.bed -b blacklist.bed -v &gt; peaks.clean.bed   # subtract
+bedtools merge -i sorted.bed -d 100 &gt; merged.bed                        # join within 100bp
+bedtools slop -i tss.bed -g genome.txt -b 2000 &gt; tss_2kb.bed            # +/-2kb windows
+bedtools closest -a peaks.bed -b tss.bed -d | head                      # nearest gene + distance
+bedtools genomecov -ibam aln.bam -bg &gt; coverage.bedgraph                # coverage track</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>chr1    1000    2000    peak_1  850  +   chr1    1500    9000    GENEA   0   +
+chr2    100000  100250  peak_3  1204 +   chr2    99000   105000  GENEB   0   -</code></pre></div><h2 id="3-6-gtf-gff3-mdash-annotation">3.6 GTF / GFF3 &mdash; annotation</h2><p>Nine columns, 1-based inclusive coordinates, describing where genes, transcripts and exons live. GTF (Ensembl/GENCODE style) is what most RNA-seq tools want.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">annotation.gtf</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-text">chr1  HAVANA  gene        11869  14409  .  +  .  gene_id "ENSG00000223972.5"; gene_name "DDX11L1"; gene_type "lncRNA";
+chr1  HAVANA  transcript  11869  14409  .  +  .  gene_id "ENSG00000223972.5"; transcript_id "ENST00000456328.2";
+chr1  HAVANA  exon        11869  12227  .  +  .  gene_id "ENSG00000223972.5"; transcript_id "ENST00000456328.2"; exon_number 1;</code></pre></div><div class="tablewrap"><table class=""><thead><tr><th>Col</th><th>Field</th><th>Note</th></tr></thead><tbody><tr><td>1</td><td>seqname</td><td>Must match your FASTA names &mdash; <code>chr1</code> vs <code>1</code> mismatches break everything</td></tr><tr><td>2</td><td>source</td><td>Who made the annotation</td></tr><tr><td>3</td><td>feature</td><td>gene, transcript, exon, CDS, five_prime_utr...</td></tr><tr><td>4&ndash;5</td><td>start, end</td><td>1-based, inclusive</td></tr><tr><td>6</td><td>score</td><td>Usually .</td></tr><tr><td>7</td><td>strand</td><td>+ or -</td></tr><tr><td>8</td><td>frame</td><td>0/1/2 for CDS</td></tr><tr><td>9</td><td>attribute</td><td>key "value"; pairs &mdash; GTF uses spaces+quotes, GFF3 uses key=value;</td></tr></tbody></table></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>The chr-prefix war.</b> Ensembl calls it <code>1</code>, UCSC and GENCODE call it <code>chr1</code>. If your alignment produces zero counts, this is the first thing to check. Fix with:<br><code>sed 's/^chr//' file.gtf &gt; nochr.gtf</code> or use a chromosome name mapping file with <code>bcftools annotate --rename-chrs</code>.</p></div></div><h2 id="3-7-the-rest-of-the-zoo">3.7 The rest of the zoo</h2><div class="tablewrap"><table class=""><thead><tr><th>Format</th><th>Contains</th><th>Produced by / read by</th></tr></thead><tbody><tr><td><b>bedGraph</b></td><td>chrom, start, end, value &mdash; a continuous signal track</td><td>bedtools genomecov, deepTools</td></tr><tr><td><b>bigWig</b></td><td>Indexed binary bedGraph for fast genome-browser display</td><td>bamCoverage, bedGraphToBigWig</td></tr><tr><td><b>narrowPeak / broadPeak</b></td><td>BED6+ with signal, p-value, q-value, summit</td><td>MACS3, ENCODE</td></tr><tr><td><b>GVCF</b></td><td>VCF with reference blocks &mdash; every position has a record, for joint genotyping</td><td>GATK HaplotypeCaller -ERC GVCF</td></tr><tr><td><b>BCF</b></td><td>Binary VCF</td><td>bcftools</td></tr><tr><td><b>mpileup / pileup</b></td><td>Per-base stacked read text</td><td>samtools mpileup</td></tr><tr><td><b>MAF</b></td><td>Mutation Annotation Format &mdash; one row per mutation per sample (TCGA)</td><td>vcf2maf, maftools</td></tr><tr><td><b>h5ad / loom / mtx</b></td><td>Single-cell count matrices + metadata</td><td>Scanpy, Cell Ranger, Seurat</td></tr><tr><td><b>fast5 / pod5</b></td><td>Raw nanopore electrical signal</td><td>ONT MinKNOW, Dorado</td></tr><tr><td><b>.2bit / .fai / .dict</b></td><td>Compressed or indexed reference companions</td><td>faToTwoBit, samtools faidx, gatk CreateSequenceDictionary</td></tr></tbody></table></div><h2 id="3-8-format-conversion-map">3.8 Format conversion map</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">conversions</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-text">FASTQ  --align--&gt;        SAM  --samtools view -b--&gt;  BAM  --samtools view -C--&gt;  CRAM
+BAM    --bedtools bamtobed--&gt;  BED
+BAM    --bamCoverage--&gt;        bigWig
+BAM    --bcftools mpileup | call--&gt;  VCF  --bgzip+tabix--&gt;  VCF.GZ  --bcftools view -Ob--&gt;  BCF
+VCF    --vcf2maf--&gt;            MAF
+GTF    --gffread--&gt;            FASTA (transcript sequences)
+BAM    --samtools fastq--&gt;     FASTQ   (round trip, e.g. to realign)</code></pre></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">samtools fastq -1 out_R1.fq.gz -2 out_R2.fq.gz -0 /dev/null -s /dev/null -n aln.bam
+bedtools bamtobed -i aln.bam &gt; aln.bed
+gffread -w transcripts.fa -g genome.fa annotation.gtf</code></pre></div><h2 id="chapter-3-self-check">Chapter 3 self-check</h2><ol class="steps"><li>A read has FLAG 163. What does that mean?</li><li>A BED line says <code>chr1 100 105</code>. Which 1-based positions does it cover?</li><li>CIGAR is <code>30S120M</code> on a 150 bp read. What happened, and what might it indicate?</li><li>Why must you keep the reference FASTA alongside a CRAM file?</li></ol><details class="acc"><summary>Answers</summary><div class="acc-body"><ol class="steps"><li>163 = 1+2+32+128: paired, properly paired, mate on reverse strand, second in pair.</li><li>Positions 101&ndash;105 inclusive (5 bases).</li><li>30 bases were soft-clipped at the 5&prime; end and 120 aligned; a cluster of such reads at one coordinate suggests a structural variant breakpoint, adapter contamination, or a splice site in unspliced-aware alignment.</li><li>CRAM stores only differences from the reference, so without the exact same FASTA the reads cannot be reconstructed.</li></ol></div></details>
+    <nav class="pager"><a class="pg prev" href="platforms.html"><span>&larr; Previous</span><b>2. Platforms &amp; chemistries</b></a><a class="pg next" href="linux.html"><span>Next &rarr;</span><b>4. Linux &amp; setup</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

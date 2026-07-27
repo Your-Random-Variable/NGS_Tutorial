@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 172" width="100%" role="img" aria-label="Paired-end read layout" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<rect width="600" height="172" fill="white"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f7288"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a92a2a"/></marker></defs>
+<text x="300" y="18" font-size="12" fill="#16212e" text-anchor="middle" font-weight="bold">Paired-end sequencing: what the machine actually reads</text>
+<rect x="60" y="40" width="480" height="20" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="300" y="54" font-size="10" fill="#5f7288" text-anchor="middle" font-weight="normal">DNA fragment  (insert size = 320 bp)</text>
+<rect x="20" y="40" width="40" height="20" rx="3" fill="#e0d7f5" stroke="#5b4a9e" stroke-width="1" />
+<rect x="540" y="40" width="40" height="20" rx="3" fill="#e0d7f5" stroke="#5b4a9e" stroke-width="1" />
+<text x="40" y="54" font-size="8.5" fill="#5b4a9e" text-anchor="middle" font-weight="bold">AD</text>
+<text x="560" y="54" font-size="8.5" fill="#5b4a9e" text-anchor="middle" font-weight="bold">AD</text>
+<path d="M62,78 L212,78" stroke="#0b5d8f" stroke-width="9" stroke-linecap="round"/>
+<path d="M200,78 l12,0" stroke="#0b5d8f" stroke-width="9" marker-end="url(#a)"/>
+<text x="66" y="71" font-size="9.5" fill="#0b5d8f" text-anchor="start" font-weight="bold">Read 1  →  150 bp</text>
+<path d="M538,102 L388,102" stroke="#0e7c6b" stroke-width="9" stroke-linecap="round"/>
+<text x="534" y="95" font-size="9.5" fill="#0e7c6b" text-anchor="end" font-weight="bold">←  Read 2   150 bp</text>
+<line x1="215" y1="90" x2="385" y2="90" stroke="#8fa1b5" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="300" y="87" font-size="8.5" fill="#5f7288" text-anchor="middle" font-weight="normal">20 bp not sequenced</text>
+<line x1="60" y1="122" x2="540" y2="122" stroke="#5f7288" stroke-width="1"/>
+<line x1="60" y1="117" x2="60" y2="127" stroke="#5f7288" stroke-width="1"/>
+<line x1="540" y1="117" x2="540" y2="127" stroke="#5f7288" stroke-width="1"/>
+<text x="300" y="137" font-size="9" fill="#5f7288" text-anchor="middle" font-weight="normal">insert size — inferred from where the pair maps</text>
+<text x="300" y="158" font-size="9" fill="#a92a2a" text-anchor="middle" font-weight="normal">If the insert were shorter than 150 bp, each read would run into the adapter on the far side (read-through).</text>
+</svg>

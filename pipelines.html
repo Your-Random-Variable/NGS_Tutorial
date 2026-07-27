@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>18. Pipelines &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" class="active" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 18. Pipelines</div>
+    <h1>18. Workflow managers: Nextflow &amp; Snakemake</h1><p class="lede">Turning a folder of shell commands into a reproducible, resumable, portable pipeline.</p><h2 id="18-1-why-bother">18.1 Why bother</h2><ul class="bullets"><li><b>Parallelism for free</b> &mdash; independent samples run simultaneously, locally or on SLURM/AWS/Azure.</li><li><b>Resume</b> &mdash; a crash at sample 47 of 50 does not mean rerunning 46 samples.</li><li><b>Reproducibility</b> &mdash; every process runs in a pinned container/conda environment.</li><li><b>Portability</b> &mdash; the same code runs on your laptop, the university cluster and the cloud.</li><li><b>Provenance</b> &mdash; automatic reports of what ran, with which version, for how long.</li><li><b>Community pipelines</b> &mdash; nf-core gives you production-grade, peer-reviewed workflows for free.</li></ul><div class="tablewrap"><table class=""><thead><tr><th></th><th>Nextflow</th><th>Snakemake</th></tr></thead><tbody><tr><td>Language</td><td>Groovy-based DSL2</td><td>Python</td></tr><tr><td>Model</td><td>Dataflow: processes connected by channels</td><td>Rules working backwards from desired output files</td></tr><tr><td>Strength</td><td>Cloud/HPC scaling, containers, nf-core ecosystem</td><td>Pythonic, easy if you know Python, great for file-driven work</td></tr><tr><td>Community pipelines</td><td>nf-core (100+ curated pipelines)</td><td>Snakemake workflow catalog</td></tr><tr><td>Learning curve</td><td>Steeper</td><td>Gentler for Python users</td></tr></tbody></table></div><h2 id="18-2-the-fastest-win-nf-core">18.2 The fastest win: nf-core</h2><p>Before writing anything, check whether nf-core already has your pipeline. These are community-built, tested, versioned and used in production worldwide.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Install
+mamba create -n nf -y nextflow nf-core
+conda activate nf
+nf-core pipelines list | head -20
+
+# Run RNA-seq on your data - genuinely this short
+nextflow run nf-core/rnaseq -r 3.14.0 \
+  --input samplesheet.csv \
+  --outdir results \
+  --genome GRCh38 \
+  -profile docker \
+  -resume
+
+# samplesheet.csv
+# sample,fastq_1,fastq_2,strandedness
+# CTRL_1,/data/C1_R1.fq.gz,/data/C1_R2.fq.gz,reverse
+# TREAT_1,/data/T1_R1.fq.gz,/data/T1_R2.fq.gz,reverse</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>------------------------------------------------------
+                                        ,--./,-.
+        ___     __   __   __   ___     /,-._.--~'
+  |\ | |__  __ /  ` /  \ |__) |__         }  {
+  | \| |       \__, \__/ |  \ |___     \`-._,-`-,
+                                        `._,._,'
+  nf-core/rnaseq v3.14.0
+------------------------------------------------------
+executor &gt;  local (48)
+[a1/4f2c8b] process &gt; NFCORE_RNASEQ:RNASEQ:FASTQC (CTRL_1)        [100%] 6 of 6 ✔
+[7d/9e1a2c] process &gt; NFCORE_RNASEQ:RNASEQ:TRIMGALORE (CTRL_1)    [100%] 6 of 6 ✔
+[3f/8b2d1e] process &gt; NFCORE_RNASEQ:RNASEQ:STAR_ALIGN (CTRL_1)    [100%] 6 of 6 ✔
+[9c/2e4a7b] process &gt; NFCORE_RNASEQ:RNASEQ:SALMON_QUANT (CTRL_1)  [100%] 6 of 6 ✔
+[5b/1d8f3a] process &gt; NFCORE_RNASEQ:RNASEQ:MULTIQC                [100%] 1 of 1 ✔
+-[nf-core/rnaseq] Pipeline completed successfully-</code></pre></div><div class="tablewrap"><table class=""><thead><tr><th>Pipeline</th><th>Does</th></tr></thead><tbody><tr><td><code>nf-core/rnaseq</code></td><td>Bulk RNA-seq: QC &rarr; align &rarr; quantify &rarr; MultiQC</td></tr><tr><td><code>nf-core/sarek</code></td><td>Germline and somatic variant calling (GATK best practices)</td></tr><tr><td><code>nf-core/atacseq</code> / <code>chipseq</code></td><td>Peak calling with full QC and consensus peaks</td></tr><tr><td><code>nf-core/scrnaseq</code></td><td>Cell Ranger / Alevin / STARsolo / kallisto</td></tr><tr><td><code>nf-core/methylseq</code></td><td>Bismark or bwa-meth workflows</td></tr><tr><td><code>nf-core/mag</code></td><td>Metagenome assembly and binning</td></tr><tr><td><code>nf-core/nanoseq</code></td><td>Nanopore analysis</td></tr><tr><td><code>nf-core/differentialabundance</code></td><td>DE analysis and reports from count matrices</td></tr></tbody></table></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p><code>-resume</code> is the flag you will love most. It reuses cached results for every step whose inputs and code are unchanged, so fixing a typo in step 5 does not rerun steps 1&ndash;4.</p></div></div><h2 id="18-3-writing-your-own-nextflow-pipeline">18.3 Writing your own Nextflow pipeline</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">main.nf</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-groovy">#!/usr/bin/env nextflow
+nextflow.enable.dsl = 2
+
+params.reads  = "data/*_{R1,R2}.fastq.gz"
+params.genome = "refs/GRCh38.fa"
+params.outdir = "results"
+
+process FASTP {
+    tag "$sample_id"
+    publishDir "${params.outdir}/trimmed", mode: 'copy'
+    conda "bioconda::fastp=0.23.4"
+    cpus 4
+    memory '8 GB'
+
+    input:
+    tuple val(sample_id), path(reads)
+
+    output:
+    tuple val(sample_id), path("${sample_id}_{1,2}.trim.fq.gz"), emit: reads
+    path "${sample_id}.fastp.json",                              emit: json
+
+    script:
+    """
+    fastp -i ${reads[0]} -I ${reads[1]} \
+          -o ${sample_id}_1.trim.fq.gz -O ${sample_id}_2.trim.fq.gz \
+          --detect_adapter_for_pe -w ${task.cpus} \
+          -j ${sample_id}.fastp.json -h ${sample_id}.fastp.html
+    """
+}
+
+process BWA_ALIGN {
+    tag "$sample_id"
+    publishDir "${params.outdir}/bam", mode: 'copy'
+    conda "bioconda::bwa=0.7.17 bioconda::samtools=1.19"
+    cpus 16
+    memory '32 GB'
+
+    input:
+    tuple val(sample_id), path(reads)
+    path genome
+    path index
+
+    output:
+    tuple val(sample_id), path("${sample_id}.bam"), path("${sample_id}.bam.bai")
+
+    script:
+    """
+    bwa mem -t ${task.cpus} -R "@RG\\tID:${sample_id}\\tSM:${sample_id}\\tPL:ILLUMINA" \
+        ${genome} ${reads[0]} ${reads[1]} \
+      | samtools sort -@ 4 -o ${sample_id}.bam -
+    samtools index ${sample_id}.bam
+    """
+}
+
+process MULTIQC {
+    publishDir "${params.outdir}", mode: 'copy'
+    conda "bioconda::multiqc=1.21"
+
+    input:  path '*'
+    output: path "multiqc_report.html"
+    script: "multiqc ."
+}
+
+workflow {
+    read_pairs = Channel.fromFilePairs(params.reads, checkIfExists: true)
+    genome     = file(params.genome)
+    index      = Channel.fromPath("${params.genome}.{amb,ann,bwt,pac,sa}").collect()
+
+    FASTP(read_pairs)
+    BWA_ALIGN(FASTP.out.reads, genome, index)
+    MULTIQC(FASTP.out.json.collect())
+}</code></pre></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">nextflow.config</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-groovy"># nextflow.config - separate the *what* from the *where it runs*
+profiles {
+    standard { process.executor = 'local' }
+    slurm {
+        process.executor = 'slurm'
+        process.queue    = 'normal'
+        process.clusterOptions = '--account=mylab'
+    }
+    docker     { docker.enabled = true }
+    singularity{ singularity.enabled = true; singularity.autoMounts = true }
+    conda      { conda.enabled = true }
+}
+
+process {
+    errorStrategy = 'retry'
+    maxRetries    = 2
+    withLabel: big_mem { memory = '64 GB'; cpus = 16 }
+}
+
+report  { enabled = true; file = "${params.outdir}/report.html" }
+timeline{ enabled = true; file = "${params.outdir}/timeline.html" }
+trace   { enabled = true; file = "${params.outdir}/trace.txt" }</code></pre></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">nextflow run main.nf -profile slurm,singularity -resume</code></pre></div><h2 id="18-4-the-same-pipeline-in-snakemake">18.4 The same pipeline in Snakemake</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">Snakefile</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-python">configfile: "config.yaml"
+SAMPLES = config["samples"]
+
+rule all:
+    input:
+        expand("results/bam/{sample}.bam.bai", sample=SAMPLES),
+        "results/multiqc_report.html"
+
+rule fastp:
+    input:
+        r1 = "data/{sample}_R1.fastq.gz",
+        r2 = "data/{sample}_R2.fastq.gz"
+    output:
+        r1 = "results/trimmed/{sample}_1.fq.gz",
+        r2 = "results/trimmed/{sample}_2.fq.gz",
+        json = "results/qc/{sample}.fastp.json"
+    threads: 4
+    conda: "envs/qc.yaml"
+    log: "logs/fastp/{sample}.log"
+    shell:
+        "fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} "
+        "--detect_adapter_for_pe -w {threads} -j {output.json} 2&gt; {log}"
+
+rule bwa_align:
+    input:
+        r1 = "results/trimmed/{sample}_1.fq.gz",
+        r2 = "results/trimmed/{sample}_2.fq.gz",
+        genome = config["genome"]
+    output:
+        bam = "results/bam/{sample}.bam",
+        bai = "results/bam/{sample}.bam.bai"
+    threads: 16
+    resources: mem_mb = 32000
+    conda: "envs/align.yaml"
+    log: "logs/bwa/{sample}.log"
+    shell:
+        r"""
+        bwa mem -t {threads}           -R '@RG	ID:{wildcards.sample}	SM:{wildcards.sample}	PL:ILLUMINA'           {input.genome} {input.r1} {input.r2} 2&gt; {log}         | samtools sort -@ 4 -o {output.bam} -
+        samtools index {output.bam}
+        """
+
+rule multiqc:
+    input: expand("results/qc/{sample}.fastp.json", sample=SAMPLES)
+    output: "results/multiqc_report.html"
+    conda: "envs/qc.yaml"
+    shell: "multiqc results/qc -o results -n multiqc_report.html"</code></pre></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">config.yaml</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-yaml"># config.yaml
+samples: [CTRL_1, CTRL_2, CTRL_3, TREAT_1, TREAT_2, TREAT_3]
+genome: refs/GRCh38.fa</code></pre></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">snakemake -n                                   # dry run: what would happen
+snakemake --dag | dot -Tsvg &gt; dag.svg          # visualise the workflow
+snakemake --cores 32 --use-conda               # run locally
+snakemake --profile slurm --jobs 100           # run on a cluster
+snakemake --report report.html                 # provenance report</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Building DAG of jobs...
+Job stats:
+job          count
+---------  -------
+all              1
+bwa_align        6
+fastp            6
+multiqc          1
+total           14</code></pre></div><h2 id="18-5-good-pipeline-habits">18.5 Good pipeline habits</h2><ol class="steps"><li><b>One process = one tool.</b> Small steps resume better and are easier to debug.</li><li><b>Pin every version</b> in the conda/container spec. <code>bwa</code> is not a version; <code>bwa=0.7.17</code> is.</li><li><b>Never hard-code paths.</b> Use params/config so the pipeline runs on any machine.</li><li><b>Write logs per process</b> and keep them with the results.</li><li><b>Declare resources</b> (cpus, memory, time) so the scheduler can pack jobs properly.</li><li><b>Test on a tiny dataset</b> first &mdash; nf-core pipelines ship a <code>test</code> profile for exactly this.</li><li><b>Version-control the pipeline</b> and tag the commit used for each published analysis.</li><li><b>Always end with MultiQC</b> so QC is part of the pipeline, not an afterthought.</li></ol>
+    <nav class="pager"><a class="pg prev" href="stats.html"><span>&larr; Previous</span><b>17. Statistics</b></a><a class="pg next" href="projects.html"><span>Next &rarr;</span><b>19. Practice projects</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

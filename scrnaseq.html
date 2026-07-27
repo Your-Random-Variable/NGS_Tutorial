@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. Single-cell RNA-seq &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" class="active" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 10. Single-cell RNA-seq</div>
+    <h1>10. Single-cell RNA-seq</h1><p class="lede">10x Genomics from raw reads to annotated cell types, with the QC decisions that determine your answer.</p><h2 id="10-1-how-droplet-single-cell-works">10.1 How droplet single-cell works</h2><p>In 10x Chromium, single cells are co-encapsulated with barcoded gel beads in oil droplets. Inside each droplet, reverse transcription attaches two tags to every cDNA molecule: a <b>cell barcode</b> (identical for all molecules from that droplet) and a <b>UMI</b> (unique per original mRNA molecule). R1 carries the barcode + UMI; R2 carries the actual transcript sequence.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">10x read structure</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-text">R1 (28 bp, 10x v3):  [16 bp cell barcode][12 bp UMI]
+R2 (90 bp):          cDNA sequence of the transcript
+I1 (8-10 bp):        sample index</code></pre></div><figure class="sfig"><div class="sfig-img"><img src="assets/fig/tenx_barcoding.svg" alt="In droplet single-cell protocols, read 1 carries a cell barcode and a UMI while read 2 carries the transcript. The barcode says which cell, the UMI says which original molecule &mdash; so counts are molecules rather than reads." loading="lazy"></div><figcaption><b>Figure 1.</b> In droplet single-cell protocols, read 1 carries a cell barcode and a UMI while read 2 carries the transcript. The barcode says which cell, the UMI says which original molecule &mdash; so counts are molecules rather than reads.<span class="fig-note">Schematic.</span></figcaption></figure><dl class="kv"><dt>Cell barcode</dt><dd>Identifies the droplet. ~737k whitelisted barcodes for v3.</dd><dt>UMI</dt><dd>Identifies the original molecule, so PCR duplicates collapse to one count. This is why scRNA-seq counts are integer molecule counts.</dd><dt>Doublet</dt><dd>Two cells in one droplet &rarr; one barcode with a mixed transcriptome. ~0.8% per 1000 cells loaded.</dd><dt>Ambient RNA</dt><dd>Free mRNA from lysed cells contaminating every droplet ('soup').</dd><dt>Empty droplet</dt><dd>A droplet with only ambient RNA &mdash; most barcodes are these.</dd></dl><div class="tablewrap"><table class=""><thead><tr><th>Technology</th><th>Type</th><th>Cells</th><th>Notes</th></tr></thead><tbody><tr><td>10x Chromium 3&prime;/5&prime;</td><td>Droplet</td><td>500&ndash;20,000+ per lane</td><td>Dominant platform; 5&prime; enables TCR/BCR</td></tr><tr><td>Smart-seq2/3</td><td>Plate</td><td>96&ndash;384</td><td>Full-length transcripts, high sensitivity, isoform-level, expensive per cell</td></tr><tr><td>Parse / Evercode, BD Rhapsody</td><td>Combinatorial / nanowell</td><td>10k&ndash;1M</td><td>No instrument (Parse); fixable samples</td></tr><tr><td>snRNA-seq</td><td>Nuclei</td><td>same as above</td><td>For frozen tissue, brain, adipose; more intronic reads &mdash; count introns!</td></tr><tr><td>CITE-seq</td><td>Droplet + antibody tags</td><td>as 10x</td><td>Simultaneous surface protein measurement</td></tr><tr><td>Multiome / scATAC</td><td>Droplet</td><td>as 10x</td><td>RNA + chromatin accessibility in the same cell</td></tr></tbody></table></div><h2 id="10-2-the-pipeline">10.2 The pipeline</h2><figure class="flow" data-flow data-total="10"><figcaption><span class="fig-tag">Workflow</span>Single-cell RNA-seq workflow<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="single-cell-rna-seq-workflow-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>Raw FASTQ (R1 barcode+UMI, R2 cDNA)</b><span class="fmeta">from bcl2fastq / mkfastq</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="single-cell-rna-seq-workflow-0-d"><div class="fdetail-in"><p>R1 carries the cell barcode and UMI; R2 carries the cDNA. Getting the chemistry version wrong (v2 vs v3) means the wrong barcode length and near-zero valid barcodes.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="single-cell-rna-seq-workflow-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Alignment + barcode/UMI counting</b><span class="fmeta">Cell Ranger, STARsolo, Alevin-fry or kallisto|bustools</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="single-cell-rna-seq-workflow-1-d"><div class="fdetail-in"><p>Aligns R2, corrects barcodes against the whitelist, and collapses UMIs so each count is one original molecule rather than one read.</p><div class="fd-cmd">cellranger count --id=S1 --transcriptome=refdata-gex-GRCh38 \
+  --fastqs=00_raw/S1 --localcores=16 --localmem=64</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="single-cell-rna-seq-workflow-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Cell calling</b><span class="fmeta">distinguish real cells from empty droplets (EmptyDrops)</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="single-cell-rna-seq-workflow-2-d"><div class="fdetail-in"><p>Most barcodes are empty droplets containing only ambient RNA. EmptyDrops separates real cells from the background by testing each barcode against the ambient profile.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="single-cell-rna-seq-workflow-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>Count matrix (genes &times; cells)</b><span class="fmeta">matrix.mtx + barcodes.tsv + features.tsv, or .h5</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="single-cell-rna-seq-workflow-3-d"><div class="fdetail-in"><p>A sparse matrix of genes &times; cells. Nuclei require intron-inclusive counting, otherwise you discard most of the signal.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="single-cell-rna-seq-workflow-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>QC filtering</b><span class="fmeta">min genes, max mito %, doublet removal, ambient RNA correction</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="single-cell-rna-seq-workflow-4-d"><div class="fdetail-in"><p>Remove dying cells (high mitochondrial fraction), empty droplets (few genes) and doublets. Set thresholds from your own distributions &mdash; tissue-appropriate mito cutoffs vary from 5% to 40%.</p><div class="fd-cmd">sc.pp.filter_cells(adata, min_genes=200)
+adata = adata[adata.obs.pct_counts_mt < 15]
+sc.pp.scrublet(adata)</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="single-cell-rna-seq-workflow-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>Normalise + feature selection</b><span class="fmeta">log-normalise or SCTransform; 2000 HVGs</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="single-cell-rna-seq-workflow-5-d"><div class="fdetail-in"><p>Normalise for sequencing depth per cell, log-transform, then select the ~2000 most variable genes so downstream structure is driven by biology rather than noise.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="single-cell-rna-seq-workflow-6-d" data-step="6"><span class="fnum"><span>7</span></span><span class="fbody"><b>Dimensionality reduction</b><span class="fmeta">PCA &rarr; neighbours &rarr; UMAP</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="single-cell-rna-seq-workflow-6-d"><div class="fdetail-in"><p>PCA compresses to ~30&ndash;50 informative components; the neighbour graph and UMAP are built from those. UMAP is for visualisation only &mdash; distances between clusters are not meaningful.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="single-cell-rna-seq-workflow-7-d" data-step="7"><span class="fnum"><span>8</span></span><span class="fbody"><b>Clustering</b><span class="fmeta">Leiden / Louvain at a chosen resolution</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="single-cell-rna-seq-workflow-7-d"><div class="fdetail-in"><p>Leiden partitions the neighbour graph. Resolution is a tunable knob, not a truth: try several and check that clusters remain distinguishable by markers.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="single-cell-rna-seq-workflow-8-d" data-step="8"><span class="fnum"><span>9</span></span><span class="fbody"><b>Marker genes + cell type annotation</b><span class="fmeta">rank_genes_groups, known markers, reference mapping</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="single-cell-rna-seq-workflow-8-d"><div class="fdetail-in"><p>Rank genes per cluster, then assign identities with canonical markers. Automated tools (CellTypist, SingleR, Azimuth) are a good cross-check but must be verified.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="single-cell-rna-seq-workflow-9-d" data-step="9"><span class="fnum"><span>10</span></span><span class="fbody"><b>Downstream</b><span class="fmeta">DE between conditions, trajectories, cell-cell communication</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="single-cell-rna-seq-workflow-9-d"><div class="fdetail-in"><p>Condition comparisons should use pseudobulk (sum counts per sample per cell type) rather than treating individual cells as replicates, which massively inflates significance.</p></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 10</span><button type="button" data-freset>Reset</button></div></figure><h2 id="10-3-getting-a-count-matrix">10.3 Getting a count matrix</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Cell Ranger (10x official; needs ~64 GB RAM)
+cellranger count --id=sample1 \
+  --transcriptome=/refs/refdata-gex-GRCh38-2024-A \
+  --fastqs=00_raw/sample1 \
+  --sample=sample1 \
+  --create-bam=true \
+  --localcores=16 --localmem=64
+
+# STARsolo - open source, much faster, near-identical results
+STAR --genomeDir refs/star_index \
+  --readFilesIn 00_raw/S1_R2.fastq.gz 00_raw/S1_R1.fastq.gz \
+  --readFilesCommand zcat --runThreadN 16 \
+  --soloType CB_UMI_Simple \
+  --soloCBwhitelist refs/3M-february-2018.txt \
+  --soloCBstart 1 --soloCBlen 16 --soloUMIstart 17 --soloUMIlen 12 \
+  --soloFeatures Gene GeneFull Velocyto \
+  --soloCellFilter EmptyDrops_CR \
+  --outFileNamePrefix 04_counts/S1.
+
+# Alevin-fry - fastest, lowest memory
+salmon alevin -i refs/salmon_splici_index -l ISR -1 R1.fq.gz -2 R2.fq.gz \
+  --chromiumV3 --sketch -o alevin_out -p 16
+alevin-fry generate-permit-list -d fw -k -i alevin_out -o quant_out
+alevin-fry collate -i quant_out -r alevin_out -t 16
+alevin-fry quant -i quant_out -m t2g_3col.tsv -o counts -t 16 -r cr-like</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Cell Ranger web_summary.html key metrics
+-----------------------------------------
+Estimated Number of Cells              8,412
+Mean Reads per Cell                   34,127
+Median Genes per Cell                  2,184
+Median UMI Counts per Cell             6,891
+Sequencing Saturation                  62.4%
+Reads Mapped Confidently to Transcriptome  71.2%
+Fraction Reads in Cells                88.3%
+Valid Barcodes                         97.1%
+Q30 Bases in RNA Read                  94.2%</code></pre></div><div class="tablewrap"><table class=""><thead><tr><th>Metric</th><th>Healthy</th><th>If it is off</th></tr></thead><tbody><tr><td>Fraction reads in cells</td><td>&gt;70%</td><td>Low = high ambient RNA / dead cells / poor cell calling</td></tr><tr><td>Median genes per cell</td><td>1000&ndash;5000 (cell-type dependent)</td><td>Low = degraded RNA, shallow sequencing, or nuclei</td></tr><tr><td>Sequencing saturation</td><td>50&ndash;80%</td><td>Very low = sequence deeper; very high = you are wasting reads</td></tr><tr><td>Valid barcodes</td><td>&gt;90%</td><td>Low = wrong chemistry version specified</td></tr><tr><td>Estimated cells</td><td>Close to what you loaded</td><td>Far off = clogging, poor viability, or cell-calling failure</td></tr></tbody></table></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Nuclei (snRNA-seq) must be counted with introns</b> (<code>--include-introns</code> in Cell Ranger, <code>GeneFull</code> in STARsolo). Nuclear RNA is largely unspliced; without introns you lose most of your data.</p></div></div><h2 id="10-4-analysis-with-scanpy-python">10.4 Analysis with Scanpy (Python)</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">python</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-python">import scanpy as sc
+import numpy as np
+import pandas as pd
+
+sc.settings.set_figure_params(dpi=100, facecolor="white")
+sc.settings.figdir = "05_results/"
+
+# ---- 1. Load ----
+adata = sc.read_10x_mtx("04_counts/S1/outs/filtered_feature_bc_matrix/",
+                        var_names="gene_symbols", cache=True)
+adata.var_names_make_unique()
+print(adata)</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>AnnData object with n_obs x n_vars = 8412 x 36601
+    var: 'gene_ids', 'feature_types'</code></pre></div><h3 id="qc-metrics-and-filtering">QC metrics and filtering</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">python</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-python"># ---- 2. QC ----
+adata.var["mt"]   = adata.var_names.str.startswith("MT-")
+adata.var["ribo"] = adata.var_names.str.startswith(("RPS", "RPL"))
+adata.var["hb"]   = adata.var_names.str.contains(r"^HB[^(P)]")
+
+sc.pp.calculate_qc_metrics(adata, qc_vars=["mt", "ribo", "hb"],
+                           percent_top=None, log1p=False, inplace=True)
+
+sc.pl.violin(adata, ["n_genes_by_counts", "total_counts", "pct_counts_mt"],
+             jitter=0.4, multi_panel=True, save="_qc_violin.png")
+sc.pl.scatter(adata, x="total_counts", y="pct_counts_mt", save="_mt_vs_counts.png")
+
+print(adata.obs[["n_genes_by_counts", "total_counts", "pct_counts_mt"]].describe())</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>       n_genes_by_counts  total_counts  pct_counts_mt
+count        8412.000000   8412.000000    8412.000000
+mean         2241.883738   8104.412030       8.412291
+std          1102.417291   5821.774102       6.883104
+min            201.000000    502.000000       0.104120
+25%          1488.000000   4211.000000       4.221008
+50%          2184.000000   6891.000000       6.914203
+75%          2871.000000  10412.000000      10.882914
+max          9214.000000  88412.000000      92.114201</code></pre></div><figure class="sfig" style="max-width:700px"><div class="sfig-img"><img src="assets/fig/sc_qc_violin.svg" alt="Single-cell QC distributions. Set thresholds from your own data, not from a tutorial: mitochondrial cutoffs that suit PBMCs (5&ndash;15%) would discard most cardiomyocytes or hepatocytes, which are legitimately mitochondria-rich." loading="lazy"></div><figcaption><b>Figure 2.</b> Single-cell QC distributions. Set thresholds from your own data, not from a tutorial: mitochondrial cutoffs that suit PBMCs (5&ndash;15%) would discard most cardiomyocytes or hepatocytes, which are legitimately mitochondria-rich.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><div class="codeblock"><div class="cb-head"><span class="cb-lang">python</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-python"># ---- 3. Filter (ALWAYS look at the distributions first, do not blindly copy thresholds) ----
+sc.pp.filter_cells(adata, min_genes=200)     # remove empty/dying droplets
+sc.pp.filter_genes(adata, min_cells=3)       # remove genes seen in almost no cells
+adata = adata[adata.obs.n_genes_by_counts &lt; 6000, :]   # likely doublets
+adata = adata[adata.obs.pct_counts_mt &lt; 15, :]         # dying cells
+print(f"After QC: {adata.n_obs} cells x {adata.n_vars} genes")
+
+# ---- 4. Doublet detection ----
+sc.pp.scrublet(adata)     # adds obs['doublet_score'] and obs['predicted_doublet']
+adata = adata[~adata.obs.predicted_doublet].copy()
+print(f"After doublet removal: {adata.n_obs} cells")</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>After QC: 7684 cells x 21418 genes
+Running Scrublet
+    detected doublet rate = 5.8%
+    estimated detectable doublet fraction = 51.2%
+After doublet removal: 7238 cells</code></pre></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Mitochondrial percentage thresholds are tissue-dependent.</b> 5% is common for PBMCs, but cardiomyocytes, hepatocytes and muscle legitimately have 20&ndash;40% mitochondrial transcripts. Plot the distribution and cut at the tail, not at a number you read in a tutorial. For nuclei, mito% should be near zero &mdash; anything high indicates cytoplasmic contamination.</p></div></div><h3 id="normalisation-hvgs-pca-clustering">Normalisation, HVGs, PCA, clustering</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">python</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-python"># ---- 5. Normalise ----
+adata.layers["counts"] = adata.X.copy()          # keep raw counts for DE later
+sc.pp.normalize_total(adata, target_sum=1e4)     # counts per 10k
+sc.pp.log1p(adata)
+adata.raw = adata                                # store log-normalised all-gene matrix
+
+# ---- 6. Highly variable genes ----
+sc.pp.highly_variable_genes(adata, n_top_genes=2000, batch_key=None)
+sc.pl.highly_variable_genes(adata, save="_hvg.png")
+adata = adata[:, adata.var.highly_variable].copy()
+
+# ---- 7. Regress out unwanted variation, scale ----
+sc.pp.regress_out(adata, ["total_counts", "pct_counts_mt"])
+sc.pp.scale(adata, max_value=10)
+
+# ---- 8. PCA ----
+sc.tl.pca(adata, svd_solver="arpack", n_comps=50)
+sc.pl.pca_variance_ratio(adata, n_pcs=50, log=True, save="_elbow.png")
+
+# ---- 9. Neighbourhood graph, UMAP, clustering ----
+sc.pp.neighbors(adata, n_neighbors=15, n_pcs=30)
+sc.tl.umap(adata)
+sc.tl.leiden(adata, resolution=0.5, key_added="leiden_0.5", flavor="igraph", n_iterations=2)
+
+sc.pl.umap(adata, color=["leiden_0.5", "total_counts", "pct_counts_mt"],
+           wspace=0.4, save="_clusters.png")
+print(adata.obs.leiden_0.5.value_counts())</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>0    1682
+1    1204
+2     998
+3     841
+4     722
+5     611
+6     428
+7     319
+8     241
+9     122
+10     70
+Name: leiden_0.5, dtype: int64</code></pre></div><div class="callout key"><div class="c-title">Key idea</div><div><p><b>Resolution is a knob, not a truth.</b> Higher resolution = more clusters. Try 0.2, 0.5, 1.0 and check stability (clustree, or whether markers remain distinct). Clusters are hypotheses about cell states; validate them with markers you trust.</p></div></div><h3 id="marker-genes-and-annotation">Marker genes and annotation</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">python</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-python"># ---- 10. Marker genes per cluster ----
+sc.tl.rank_genes_groups(adata, "leiden_0.5", method="wilcoxon", use_raw=True)
+sc.pl.rank_genes_groups(adata, n_genes=20, sharey=False, save="_markers.png")
+
+markers = sc.get.rank_genes_groups_df(adata, group=None)
+markers = markers[(markers.pvals_adj &lt; 0.05) &amp; (markers.logfoldchanges &gt; 1)]
+markers.to_csv("05_results/cluster_markers.csv", index=False)
+print(markers.groupby("group").head(3)[["group","names","logfoldchanges","pvals_adj"]].head(9))</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>  group    names  logfoldchanges     pvals_adj
+0     0     IL7R          3.2841  1.204000e-88
+1     0    CCR7           2.9912  4.410000e-71
+2     0    LEF1           2.7014  8.820000e-64
+3     1   LYZ             6.1122  0.000000e+00
+4     1   CD14            4.8841  2.140000e-201
+5     1   S100A8          5.9014  1.020000e-188
+6     2   MS4A1           5.4412  0.000000e+00
+7     2   CD79A           5.1203  0.000000e+00
+8     2   CD79B           4.2214  3.410000e-154</code></pre></div><figure class="sfig" style="max-width:560px"><div class="sfig-img"><img src="assets/fig/umap_pbmc.svg" alt="The end product of a single-cell analysis: clusters embedded in two dimensions and annotated by marker genes. Remember that UMAP distances and cluster shapes are not quantitatively meaningful &mdash; use it to communicate, not to conclude." loading="lazy"></div><figcaption><b>Figure 3.</b> The end product of a single-cell analysis: clusters embedded in two dimensions and annotated by marker genes. Remember that UMAP distances and cluster shapes are not quantitatively meaningful &mdash; use it to communicate, not to conclude.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><div class="codeblock"><div class="cb-head"><span class="cb-lang">python</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-python"># ---- 11. Annotate using canonical markers ----
+canonical = {
+    "T cells (CD4+)":   ["IL7R", "CCR7", "CD3D", "LEF1"],
+    "T cells (CD8+)":   ["CD8A", "CD8B", "GZMK", "CCL5"],
+    "NK cells":         ["GNLY", "NKG7", "KLRD1", "NCAM1"],
+    "B cells":          ["MS4A1", "CD79A", "CD79B"],
+    "Plasma cells":     ["MZB1", "JCHAIN", "XBP1"],
+    "CD14+ monocytes":  ["CD14", "LYZ", "S100A8", "S100A9"],
+    "CD16+ monocytes":  ["FCGR3A", "MS4A7"],
+    "Dendritic cells":  ["FCER1A", "CST3", "CLEC9A"],
+    "Platelets":        ["PPBP", "PF4"],
+    "Erythrocytes":     ["HBB", "HBA1"],
+}
+sc.pl.dotplot(adata, canonical, groupby="leiden_0.5", dendrogram=True,
+              standard_scale="var", save="_canonical.png")
+
+cluster_names = {
+    "0": "CD4+ T", "1": "CD14+ Mono", "2": "B", "3": "CD8+ T", "4": "NK",
+    "5": "CD16+ Mono", "6": "DC", "7": "Naive CD4+ T", "8": "Platelet",
+    "9": "Plasma", "10": "Erythrocyte",
+}
+adata.obs["cell_type"] = adata.obs["leiden_0.5"].map(cluster_names).astype("category")
+sc.pl.umap(adata, color="cell_type", legend_loc="on data",
+           frameon=False, title="Annotated cell types", save="_annotated.png")
+
+adata.write("05_results/sample1_processed.h5ad")</code></pre></div><p>Automated annotation is a good cross-check: <code>celltypist</code>, <code>SingleR</code>, <code>Azimuth</code> (reference mapping) or <code>scANVI</code>. Never trust automated labels blindly &mdash; confirm with markers and biology.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">python</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-python">import celltypist
+from celltypist import models
+models.download_models(model="Immune_All_Low.pkl")
+pred = celltypist.annotate(adata, model="Immune_All_Low.pkl", majority_voting=True)
+adata.obs["celltypist"] = pred.predicted_labels.majority_voting</code></pre></div><h2 id="10-5-the-same-analysis-in-seurat-r">10.5 The same analysis in Seurat (R)</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r">library(Seurat); library(dplyr); library(ggplot2)
+
+counts &lt;- Read10X("04_counts/S1/outs/filtered_feature_bc_matrix/")
+so &lt;- CreateSeuratObject(counts, project = "S1", min.cells = 3, min.features = 200)
+so[["percent.mt"]] &lt;- PercentageFeatureSet(so, pattern = "^MT-")
+
+VlnPlot(so, features = c("nFeature_RNA","nCount_RNA","percent.mt"), ncol = 3)
+so &lt;- subset(so, subset = nFeature_RNA &gt; 200 &amp; nFeature_RNA &lt; 6000 &amp; percent.mt &lt; 15)
+
+so &lt;- NormalizeData(so) |&gt;
+      FindVariableFeatures(nfeatures = 2000) |&gt;
+      ScaleData(vars.to.regress = c("nCount_RNA","percent.mt")) |&gt;
+      RunPCA(npcs = 50)
+
+ElbowPlot(so, ndims = 50)
+so &lt;- FindNeighbors(so, dims = 1:30) |&gt;
+      FindClusters(resolution = 0.5) |&gt;
+      RunUMAP(dims = 1:30)
+
+DimPlot(so, label = TRUE) + NoLegend()
+
+markers &lt;- FindAllMarkers(so, only.pos = TRUE, min.pct = 0.25, logfc.threshold = 0.25)
+markers |&gt; group_by(cluster) |&gt; slice_max(avg_log2FC, n = 5) |&gt; print(n = 25)
+
+new.ids &lt;- c("CD4+ T","CD14+ Mono","B","CD8+ T","NK","CD16+ Mono","DC","Naive CD4+ T","Platelet")
+names(new.ids) &lt;- levels(so)
+so &lt;- RenameIdents(so, new.ids)
+saveRDS(so, "05_results/S1_seurat.rds")</code></pre></div><h2 id="10-6-multiple-samples-integration">10.6 Multiple samples: integration</h2><p>When you combine samples/donors/batches, technical differences make the same cell type form separate clusters. Integration corrects that while preserving biological differences.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">python</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-python">import scanpy as sc
+import scanpy.external as sce
+
+adatas = {s: sc.read_10x_mtx(f"04_counts/{s}/outs/filtered_feature_bc_matrix/") for s in ["S1","S2","S3","S4"]}
+adata = sc.concat(adatas, label="sample", index_unique="-")
+adata.obs["condition"] = adata.obs["sample"].map({"S1":"ctrl","S2":"ctrl","S3":"trt","S4":"trt"})
+
+# ... standard QC + normalise + HVG (use batch_key="sample" for HVG selection) ...
+sc.pp.highly_variable_genes(adata, n_top_genes=2000, batch_key="sample")
+sc.tl.pca(adata, n_comps=50)
+
+# Harmony: fast, robust, the usual first choice
+sce.pp.harmony_integrate(adata, key="sample")
+sc.pp.neighbors(adata, use_rep="X_pca_harmony", n_neighbors=15)
+sc.tl.umap(adata); sc.tl.leiden(adata, resolution=0.5)
+sc.pl.umap(adata, color=["sample","condition","leiden"], save="_integrated.png")</code></pre></div><div class="tablewrap"><table class=""><thead><tr><th>Method</th><th>Strength</th><th>Note</th></tr></thead><tbody><tr><td>Harmony</td><td>Fast, works well, preserves biology</td><td>The default recommendation</td></tr><tr><td>scVI / scANVI</td><td>Deep generative model, handles complex batches, gives a denoised latent space</td><td>Needs GPU for speed; scANVI uses labels</td></tr><tr><td>Seurat CCA/RPCA</td><td>Well documented, anchor-based</td><td>RPCA for large or very different datasets</td></tr><tr><td>BBKNN</td><td>Extremely fast graph correction</td><td>Good for very large atlases</td></tr><tr><td>scanorama, LIGER</td><td>Alternatives with different assumptions</td><td>Benchmark on your own data</td></tr></tbody></table></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Do not over-integrate.</b> If your conditions genuinely contain different cell states (e.g. a disease-specific population), aggressive integration can merge them away. Always check what the correction did &mdash; compare UMAPs before and after, and use benchmarking metrics (scIB: kBET, LISI, ARI).</p></div></div><h2 id="10-7-differential-expression-between-conditions">10.7 Differential expression between conditions</h2><p>Comparing conditions in single-cell data is statistically subtle. Testing every cell as an independent replicate hugely inflates significance &mdash; cells within a donor are correlated. The current best practice is <b>pseudobulk</b>: sum counts per cell type per sample, then use DESeq2/edgeR on those.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">python</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-python">import numpy as np, pandas as pd, scanpy as sc
+
+# Build a pseudobulk matrix: sum raw counts per (sample, cell_type)
+adata.X = adata.layers["counts"]
+pb = []
+for (sample, ctype), sub in adata.obs.groupby(["sample", "cell_type"], observed=True):
+    if len(sub) &lt; 10:              # skip tiny groups
+        continue
+    expr = np.asarray(adata[sub.index].X.sum(axis=0)).ravel()
+    pb.append(pd.Series(expr, index=adata.var_names, name=f"{sample}_{ctype}"))
+pseudobulk = pd.DataFrame(pb).T.astype(int)
+pseudobulk.to_csv("05_results/pseudobulk_counts.csv")
+print(pseudobulk.iloc[:3, :4])</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>        S1_CD4+ T  S1_CD14+ Mono  S2_CD4+ T  S2_CD14+ Mono
+IL7R         8412            122       7981            141
+LYZ           241          48812        302          51204
+MS4A1          88             41         74             55</code></pre></div><p>Then run DESeq2 on that matrix exactly as in chapter 9, with cell type as a subset and condition as the contrast.</p><h2 id="10-8-where-to-go-next">10.8 Where to go next</h2><div class="tablewrap"><table class=""><thead><tr><th>Analysis</th><th>Tools</th><th>Question</th></tr></thead><tbody><tr><td>Trajectory / pseudotime</td><td>scVelo, Monocle3, PAGA, Palantir, CellRank</td><td>What is the differentiation ordering?</td></tr><tr><td>RNA velocity</td><td>scVelo (needs spliced/unspliced counts from velocyto or STARsolo)</td><td>Which direction are cells moving?</td></tr><tr><td>Cell-cell communication</td><td>CellPhoneDB, CellChat, NicheNet, LIANA</td><td>Which ligand-receptor pairs connect cell types?</td></tr><tr><td>Gene regulatory networks</td><td>SCENIC / pySCENIC</td><td>Which transcription factors drive each state?</td></tr><tr><td>Copy number from scRNA</td><td>inferCNV, CopyKAT</td><td>Which cells are malignant?</td></tr><tr><td>Compositional analysis</td><td>scCODA, propeller, milo</td><td>Did cell-type proportions really change?</td></tr><tr><td>Spatial transcriptomics</td><td>Squidpy, Seurat spatial, cell2location</td><td>Where are these cells in the tissue?</td></tr><tr><td>Multi-omics</td><td>MuData, Seurat WNN, MOFA+</td><td>Combine RNA + ATAC + protein</td></tr></tbody></table></div><div class="callout key"><div class="c-title">Key idea</div><div><p><b>Reality check on cluster counts.</b> A UMAP is a 2-D cartoon of a 30-dimensional space. Distances between clusters in a UMAP are not meaningful, and neither are the exact shapes. Use it to communicate, not to conclude.</p></div></div>
+    <nav class="pager"><a class="pg prev" href="rnaseq.html"><span>&larr; Previous</span><b>9. Bulk RNA-seq</b></a><a class="pg next" href="epigenomics.html"><span>Next &rarr;</span><b>11. ChIP / ATAC / CUT&amp;RUN</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

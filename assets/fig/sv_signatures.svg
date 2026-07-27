@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 372" width="100%" role="img" aria-label="Structural variant read signatures" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<rect width="660" height="372" fill="white"/>
+<text x="330" y="16" font-size="12" fill="#16212e" text-anchor="middle" font-weight="bold">How structural variants look in short-read alignments</text>
+<rect x="10" y="34" width="640" height="76" rx="4" fill="white" stroke="#d9e1ea" stroke-width="1" />
+<text x="22" y="52" font-size="10.5" fill="#0e7c6b" text-anchor="start" font-weight="bold">Normal</text>
+<text x="22" y="67" font-size="8.4" fill="#5f7288" text-anchor="start" font-weight="normal">reads map at the expected distance,</text>
+<text x="22" y="79" font-size="8.4" fill="#5f7288" text-anchor="start" font-weight="normal">both in F/R orientation</text>
+<rect x="240" y="48" width="396" height="13" rx="2" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="438.0" y="58" font-size="8" fill="#5f7288" text-anchor="middle" font-weight="normal">reference genome</text>
+<rect x="300" y="82.0" width="51.0" height="8.0" fill="#0e7c6b" rx="1"/><path d="M351.0,80.0 L358,86 L351.0,92.0 z" fill="#0e7c6b"/>
+<rect x="437.0" y="82.0" width="51.0" height="8.0" fill="#0e7c6b" rx="1"/><path d="M437.0,80.0 L430,86 L437.0,92.0 z" fill="#0e7c6b"/>
+<line x1="358" y1="86" x2="430" y2="86" stroke="#8fa1b5" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="394" y="77" font-size="7.6" fill="#5f7288" text-anchor="middle" font-weight="normal">320 bp — as expected</text>
+<rect x="10" y="118" width="640" height="76" rx="4" fill="white" stroke="#d9e1ea" stroke-width="1" />
+<text x="22" y="136" font-size="10.5" fill="#0b5d8f" text-anchor="start" font-weight="bold">Deletion</text>
+<text x="22" y="151" font-size="8.4" fill="#5f7288" text-anchor="start" font-weight="normal">mates map further apart</text>
+<text x="22" y="163" font-size="8.4" fill="#5f7288" text-anchor="start" font-weight="normal">than the insert distribution predicts</text>
+<rect x="240" y="132" width="396" height="13" rx="2" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="438.0" y="142" font-size="8" fill="#5f7288" text-anchor="middle" font-weight="normal">reference genome</text>
+<rect x="262" y="166.0" width="51.0" height="8.0" fill="#0b5d8f" rx="1"/><path d="M313.0,164.0 L320,170 L313.0,176.0 z" fill="#0b5d8f"/>
+<rect x="567.0" y="166.0" width="51.0" height="8.0" fill="#0b5d8f" rx="1"/><path d="M567.0,164.0 L560,170 L567.0,176.0 z" fill="#0b5d8f"/>
+<line x1="320" y1="170" x2="560" y2="170" stroke="#a92a2a" stroke-width="1.1" stroke-dasharray="3 2"/>
+<text x="440" y="161" font-size="7.6" fill="#a92a2a" text-anchor="middle" font-weight="bold">1,850 bp — far too long</text>
+<rect x="372" y="132" width="130" height="13" rx="2" fill="#fbe6e6" stroke="#a92a2a" stroke-width="1" />
+<text x="437" y="142" font-size="7.4" fill="#a92a2a" text-anchor="middle" font-weight="bold">deleted segment</text>
+<rect x="10" y="202" width="640" height="76" rx="4" fill="white" stroke="#d9e1ea" stroke-width="1" />
+<text x="22" y="220" font-size="10.5" fill="#a8620b" text-anchor="start" font-weight="bold">Duplication</text>
+<text x="22" y="235" font-size="8.4" fill="#5f7288" text-anchor="start" font-weight="normal">mates in the wrong order</text>
+<text x="22" y="247" font-size="8.4" fill="#5f7288" text-anchor="start" font-weight="normal">(R/F instead of F/R)</text>
+<rect x="240" y="216" width="396" height="13" rx="2" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="438.0" y="226" font-size="8" fill="#5f7288" text-anchor="middle" font-weight="normal">reference genome</text>
+<rect x="307.0" y="250.0" width="51.0" height="8.0" fill="#a8620b" rx="1"/><path d="M307.0,248.0 L300,254 L307.0,260.0 z" fill="#a8620b"/>
+<rect x="452" y="250.0" width="51.0" height="8.0" fill="#a8620b" rx="1"/><path d="M503.0,248.0 L510,254 L503.0,260.0 z" fill="#a8620b"/>
+<text x="404" y="245" font-size="7.6" fill="#a8620b" text-anchor="middle" font-weight="normal">mates point away from each other</text>
+<rect x="10" y="286" width="640" height="76" rx="4" fill="white" stroke="#d9e1ea" stroke-width="1" />
+<text x="22" y="304" font-size="10.5" fill="#5b4a9e" text-anchor="start" font-weight="bold">Inversion</text>
+<text x="22" y="319" font-size="8.4" fill="#5f7288" text-anchor="start" font-weight="normal">both mates on the same strand</text>
+<text x="22" y="331" font-size="8.4" fill="#5f7288" text-anchor="start" font-weight="normal">(F/F or R/R)</text>
+<rect x="240" y="300" width="396" height="13" rx="2" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="438.0" y="310" font-size="8" fill="#5f7288" text-anchor="middle" font-weight="normal">reference genome</text>
+<rect x="300" y="334.0" width="51.0" height="8.0" fill="#5b4a9e" rx="1"/><path d="M351.0,332.0 L358,338 L351.0,344.0 z" fill="#5b4a9e"/>
+<rect x="452" y="334.0" width="51.0" height="8.0" fill="#5b4a9e" rx="1"/><path d="M503.0,332.0 L510,338 L503.0,344.0 z" fill="#5b4a9e"/>
+<text x="404" y="329" font-size="7.6" fill="#5b4a9e" text-anchor="middle" font-weight="normal">both point the same way</text>
+</svg>

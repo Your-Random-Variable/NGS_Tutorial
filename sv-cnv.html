@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8. SV &amp; CNV &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" class="active" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 8. SV &amp; CNV</div>
+    <h1>8. Structural variants &amp; copy number</h1><p class="lede">Everything larger than 50 bp: deletions, duplications, inversions, translocations and copy-number profiles.</p><h2 id="8-1-the-classes-of-structural-variation">8.1 The classes of structural variation</h2><div class="tablewrap"><table class=""><thead><tr><th>Type</th><th>Abbrev.</th><th>Description</th><th>Short-read signature</th></tr></thead><tbody><tr><td>Deletion</td><td>DEL</td><td>Segment lost</td><td>Larger-than-expected insert size; drop in coverage; split reads</td></tr><tr><td>Duplication</td><td>DUP</td><td>Segment present in extra copies</td><td>Smaller/inverted insert pairs; coverage increase</td></tr><tr><td>Insertion</td><td>INS</td><td>Novel sequence inserted</td><td>Unmapped mates, soft clips &mdash; hardest for short reads</td></tr><tr><td>Inversion</td><td>INV</td><td>Segment flipped</td><td>Read pairs in FF or RR orientation instead of FR</td></tr><tr><td>Translocation</td><td>BND/TRA</td><td>Segment moved between chromosomes</td><td>Read pairs mapping to two chromosomes</td></tr><tr><td>Copy number variant</td><td>CNV</td><td>Gain/loss of copies (quantitative)</td><td>Read-depth change over a region</td></tr><tr><td>Mobile element insertion</td><td>MEI</td><td>Alu/LINE-1/SVA insertion</td><td>Clipped reads matching repeat consensus</td></tr></tbody></table></div><div class="callout key"><div class="c-title">Key idea</div><div><p>SVs affect far more base pairs per genome than SNVs and cause many Mendelian diseases and cancers, yet short reads detect them poorly. If SVs are your primary question, use long reads &mdash; sensitivity roughly doubles.</p></div></div><figure class="sfig"><div class="sfig-img"><img src="assets/fig/sv_signatures.svg" alt="Short-read structural variant callers work from anomalies in how read pairs map. A deletion stretches the apparent insert size, a duplication reverses mate order, and an inversion puts both mates on the same strand." loading="lazy"></div><figcaption><b>Figure 1.</b> Short-read structural variant callers work from anomalies in how read pairs map. A deletion stretches the apparent insert size, a duplication reverses mate order, and an inversion puts both mates on the same strand.<span class="fig-note">Schematic.</span></figcaption></figure><h2 id="8-2-the-four-evidence-types">8.2 The four evidence types</h2><figure class="flow" data-flow data-total="4"><figcaption><span class="fig-tag">Workflow</span>How callers find a structural variant<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="how-callers-find-a-structural-variant-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>Read pair (PE) signature</b><span class="fmeta">insert size or orientation deviates from the library distribution</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="how-callers-find-a-structural-variant-0-d"><div class="fdetail-in"><p>If a deletion sits between two mates, they map further apart than the library's insert distribution predicts. Inversions flip a mate's orientation from FR to FF or RR. Cheap to detect but imprecise.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="how-callers-find-a-structural-variant-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Split read (SR) signature</b><span class="fmeta">one read aligns in two pieces across the breakpoint &rarr; base-pair resolution</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="how-callers-find-a-structural-variant-1-d"><div class="fdetail-in"><p>A read crossing the breakpoint aligns in two pieces, appearing as soft clips in the CIGAR (e.g. <code>60S90M</code>). Clustered soft clips at one coordinate give base-pair resolution.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="how-callers-find-a-structural-variant-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Read depth (RD)</b><span class="fmeta">coverage rises or falls &rarr; copy number, good for large events</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="how-callers-find-a-structural-variant-2-d"><div class="fdetail-in"><p>Coverage is proportional to copy number, so a deletion halves depth and a duplication raises it. This is the only signal that works for very large events and is the basis of all CNV calling.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="how-callers-find-a-structural-variant-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>De novo assembly</b><span class="fmeta">assemble the locus and align contigs to the reference &rarr; the most accurate, slowest</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="how-callers-find-a-structural-variant-3-d"><div class="fdetail-in"><p>Assembling the locus and aligning the contig back to the reference resolves the exact sequence, including novel insertions. The most accurate approach and the slowest; Manta and Delly use it locally around candidate breakpoints.</p></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 4</span><button type="button" data-freset>Reset</button></div></figure><p>Good callers combine several. Manta and Delly use PE+SR(+assembly); CNVkit and Control-FREEC use RD; long-read callers (Sniffles2, cuteSV) mostly use within-read signatures, which is why they are so much better.</p><h2 id="8-3-calling-svs-from-short-reads-with-manta">8.3 Calling SVs from short reads with Manta</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Configure, then run - Manta uses a two-step workflow
+configManta.py \
+  --bam 03_aligned/sample1.markdup.bam \
+  --referenceFasta refs/GRCh38.fa \
+  --runDir 05_sv/manta_sample1
+
+05_sv/manta_sample1/runWorkflow.py -j 16
+
+# Results
+ls 05_sv/manta_sample1/results/variants/</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>candidateSmallIndels.vcf.gz    diploidSV.vcf.gz    candidateSV.vcf.gz
+diploidSV.vcf.gz.tbi           candidateSV.vcf.gz.tbi
+
+&gt;&gt;&gt; zcat diploidSV.vcf.gz | grep -v "^#" | head -3
+chr1  1234500  MantaDEL:1:0:1:0:0:0  N  &lt;DEL&gt;  621  PASS  END=1239800;SVTYPE=DEL;SVLEN=-5300;IMPRECISE  GT:GQ:PR     0/1:621:32,18
+chr5  8891201  MantaDUP:2:1:1:0:0:0  N  &lt;DUP:TANDEM&gt;  480  PASS  END=8904100;SVTYPE=DUP;SVLEN=12899  GT:GQ:PR:SR  0/1:480:41,22:19,11
+chr9  1300012  MantaBND:3:0:1:0:0:0  N  N[chr22:2380011[  512  PASS  SVTYPE=BND;MATEID=MantaBND:3:0:1:0:0:1  GT:GQ:PR  0/1:512:28,15</code></pre></div><dl class="kv"><dt>SVTYPE</dt><dd>DEL, DUP, INV, INS, BND (breakend, used for translocations).</dd><dt>SVLEN</dt><dd>Length; negative for deletions.</dd><dt>END</dt><dd>The other coordinate of the event.</dd><dt>IMPRECISE / CIPOS / CIEND</dt><dd>Breakpoint known only within a confidence interval (no split-read support).</dd><dt>PR / SR</dt><dd>Paired-read and split-read support, as ref,alt counts.</dd><dt>&lt;DEL&gt; symbolic ALT</dt><dd>The ALT is a symbol, not a sequence &mdash; SV VCFs need SV-aware tools to interpret.</dd></dl><h3 id="other-short-read-sv-callers">Other short-read SV callers</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Delly - very good for germline + somatic, one command per type or all at once
+delly call -g refs/GRCh38.fa -o sample1.bcf 03_aligned/sample1.markdup.bam
+bcftools view sample1.bcf &gt; sample1.sv.vcf
+
+# Somatic mode with a matched normal
+delly call -g refs/GRCh38.fa -o tumour.bcf tumour.bam normal.bam
+delly filter -f somatic -o somatic.sv.bcf -s samples.tsv tumour.bcf
+
+# LUMPY/smoove - convenient wrapper, good for cohorts
+smoove call --name sample1 --fasta refs/GRCh38.fa -p 8 \
+  --genotype 03_aligned/sample1.markdup.bam --outdir 05_sv/</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>Short-read SV callers disagree a lot. Standard practice is to run 2&ndash;3 callers and keep the consensus (<code>SURVIVOR merge</code> or <code>Jasmine</code>), then manually inspect anything you will report.</p></div></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Merge callsets: within 1000 bp, agreeing on type, supported by &gt;=2 callers
+ls manta.vcf delly.vcf lumpy.vcf &gt; vcf_list.txt
+SURVIVOR merge vcf_list.txt 1000 2 1 1 0 50 merged_consensus.vcf</code></pre></div><h2 id="8-4-copy-number-analysis">8.4 Copy number analysis</h2><p>CNV callers work from read depth, normalised against a reference of matched normal samples to remove GC and capture biases. The output is log2 copy ratio per bin, segmented into regions of constant copy number.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># CNVkit - designed for targeted/exome data, works on WGS too
+# 1. Build a reference from several normal samples (essential!)
+cnvkit.py batch normal*.bam --normal \
+  --targets targets.bed --fasta refs/GRCh38.fa \
+  --annotate refFlat.txt --output-reference my_reference.cnn
+
+# 2. Call CNVs in tumours against it
+cnvkit.py batch tumour*.bam -r my_reference.cnn \
+  --output-dir 05_cnv/ --diagram --scatter -p 8
+
+# 3. Absolute copy number, adjusting for purity and ploidy
+cnvkit.py call 05_cnv/tumour1.cns -y -m clonal --purity 0.7 \
+  -o 05_cnv/tumour1.call.cns</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>chromosome  start      end        gene      log2       depth    probes  weight   cn
+chr7        55019017   55211628   EGFR      2.1841     412.7    188     162.3    9
+chr9        21802635   22120000   CDKN2A    -2.8712    12.4      42      38.1    0
+chr17       7565097    7590856    TP53      -0.9821    98.2      31      28.7    1
+chr8        127735434  127742951  MYC       1.4402     288.1     14      12.9    5</code></pre></div><figure class="sfig" style="max-width:700px"><div class="sfig-img"><img src="assets/fig/cnv_log2.svg" alt="A tumour copy-number profile. Each dot is a genomic bin and the black lines are segmented copy-number calls. Focal high-level amplification (EGFR) and homozygous deletion (CDKN2A) are the classic driver events in glioblastoma." loading="lazy"></div><figcaption><b>Figure 2.</b> A tumour copy-number profile. Each dot is a genomic bin and the black lines are segmented copy-number calls. Focal high-level amplification (EGFR) and homozygous deletion (CDKN2A) are the classic driver events in glioblastoma.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><p>log2 ratio 0 = normal diploid; +1 &asymp; 4 copies; &minus;1 &asymp; 1 copy (heterozygous deletion); strongly negative &asymp; homozygous deletion. Here EGFR is highly amplified and CDKN2A is homozygously deleted &mdash; a textbook glioblastoma profile.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># GATK germline CNV (gCNV) - for rare disease exome/WGS cohorts
+gatk PreprocessIntervals -R refs/GRCh38.fa -L targets.bed \
+  --bin-length 0 --interval-merging-rule OVERLAPPING_ONLY -O targets.preprocessed.interval_list
+gatk CollectReadCounts -I sample1.bam -L targets.preprocessed.interval_list \
+  --interval-merging-rule OVERLAPPING_ONLY -O sample1.counts.hdf5
+gatk DetermineGermlineContigPloidy --input sample1.counts.hdf5 \
+  --contig-ploidy-priors priors.tsv --output ploidy --output-prefix cohort
+gatk GermlineCNVCaller --run-mode COHORT --input sample1.counts.hdf5 \
+  --contig-ploidy-calls ploidy/cohort-calls -L targets.preprocessed.interval_list \
+  --interval-merging-rule OVERLAPPING_ONLY --output gcnv --output-prefix cohort</code></pre></div><h2 id="8-5-long-read-sv-calling-mdash-the-better-way">8.5 Long-read SV calling &mdash; the better way</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Align long reads
+minimap2 -ax map-ont -t 16 --MD refs/GRCh38.fa reads.fq.gz \
+  | samtools sort -@ 4 -o ont.bam - &amp;&amp; samtools index ont.bam
+
+# Sniffles2 - fast, accurate, supports population merging
+sniffles --input ont.bam --vcf sample.sniffles.vcf.gz \
+  --reference refs/GRCh38.fa --threads 16 --minsupport auto
+
+# cuteSV - another strong option, tunable per platform
+cuteSV ont.bam refs/GRCh38.fa sample.cutesv.vcf ./tmp \
+  --max_cluster_bias_INS 100 --diff_ratio_merging_INS 0.3 \
+  --max_cluster_bias_DEL 100 --diff_ratio_merging_DEL 0.3 -t 16</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>chr2  47641559  Sniffles2.DEL.3F2S  N  &lt;DEL&gt;  60  PASS  SVTYPE=DEL;SVLEN=-2841;END=47644400;SUPPORT=38;AF=0.487  GT:GQ:DR:DV  0/1:60:40:38
+chr16 2103871   Sniffles2.INS.11A   N  &lt;INS&gt;  60  PASS  SVTYPE=INS;SVLEN=3120;END=2103871;SUPPORT=41;AF=0.512   GT:GQ:DR:DV  0/1:60:39:41</code></pre></div><div class="tablewrap"><table class=""><thead><tr><th></th><th>Short reads</th><th>Long reads</th></tr></thead><tbody><tr><td>Deletions &gt;1 kb</td><td>Good</td><td>Excellent</td></tr><tr><td>Insertions</td><td>Poor (cannot span)</td><td>Excellent &mdash; the biggest gain</td></tr><tr><td>Repeat-region SVs</td><td>Very poor</td><td>Good</td></tr><tr><td>Breakpoint resolution</td><td>Approximate unless split reads</td><td>Base-pair, with the inserted sequence</td></tr><tr><td>SVs found per human genome</td><td>~5,000&ndash;10,000</td><td>~20,000&ndash;25,000</td></tr><tr><td>Cost</td><td>Low</td><td>Higher</td></tr></tbody></table></div><h2 id="8-6-annotating-and-interpreting-svs">8.6 Annotating and interpreting SVs</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># AnnotSV - the standard for clinical SV annotation
+AnnotSV -SVinputFile diploidSV.vcf.gz -genomeBuild GRCh38 \
+        -outputFile annotated_SV.tsv -SVminSize 50
+
+# Quick gene overlap with bedtools
+bcftools query -f '%CHROM\t%POS\t%INFO/END\t%INFO/SVTYPE\n' diploidSV.vcf.gz \
+  | awk '$3!="." &amp;&amp; $3&gt;$2' | sort -k1,1 -k2,2n &gt; sv.bed
+bedtools intersect -a sv.bed -b refs/genes.bed -wa -wb | cut -f1-4,8 | head</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>chr1  1234500  1239800  DEL  NPHP4
+chr5  8891201  8904100  DUP  TRIO
+chr9  21802635 22120000 DEL  CDKN2A</code></pre></div><ul class="bullets"><li><b>Frequency filter:</b> compare against gnomAD-SV, DGV, 1000G SV. Common SVs are usually benign.</li><li><b>Gene content:</b> does it delete a whole gene, truncate one, or fuse two? Whole-gene deletions of haploinsufficient genes (pLI &gt; 0.9) are strong candidates.</li><li><b>Regulatory impact:</b> does it disrupt a TAD boundary or delete an enhancer?</li><li><b>Fusion potential:</b> in cancer, in-frame gene fusions (BCR-ABL1, EML4-ALK, TMPRSS2-ERG) are directly actionable.</li><li><b>Always visualise:</b> IGV with 'view as pairs' and soft clips shown, or samplot/IGV-reports for batch review.</li></ul><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Generate review images for a list of SVs
+samplot vcf --vcf diploidSV.vcf.gz -d 05_sv/plots/ -O png \
+  -b 03_aligned/sample1.markdup.bam &gt; samplot_commands.sh</code></pre></div>
+    <nav class="pager"><a class="pg prev" href="variants.html"><span>&larr; Previous</span><b>7. DNA variant calling</b></a><a class="pg next" href="rnaseq.html"><span>Next &rarr;</span><b>9. Bulk RNA-seq</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

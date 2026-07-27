@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 246" width="100%" role="img" aria-label="0-based versus 1-based coordinates" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<rect width="640" height="246" fill="white"/>
+<text x="320" y="16" font-size="12" fill="#16212e" text-anchor="middle" font-weight="bold">The off-by-one trap: 0-based vs 1-based coordinates</text>
+<rect x="110" y="46" width="38" height="30" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="129" y="67" font-size="13" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="154" y="46" width="38" height="30" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="173" y="67" font-size="13" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<rect x="198" y="46" width="38" height="30" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="217" y="67" font-size="13" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="242" y="46" width="38" height="30" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="261" y="67" font-size="13" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="286" y="46" width="38" height="30" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="305" y="67" font-size="13" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="330" y="46" width="38" height="30" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="349" y="67" font-size="13" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<rect x="374" y="46" width="38" height="30" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="393" y="67" font-size="13" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="418" y="46" width="38" height="30" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="437" y="67" font-size="13" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="462" y="46" width="38" height="30" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="481" y="67" font-size="13" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="506" y="46" width="38" height="30" rx="3" fill="#eef2f7" stroke="#c3ceda" stroke-width="1" />
+<text x="525" y="67" font-size="13" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<text x="100" y="40" font-size="9" fill="#0b5d8f" text-anchor="end" font-weight="bold">1-based (SAM, VCF, GTF)</text>
+<text x="129" y="40" font-size="8.5" fill="#0b5d8f" text-anchor="middle" font-weight="normal">1</text>
+<text x="173" y="40" font-size="8.5" fill="#0b5d8f" text-anchor="middle" font-weight="normal">2</text>
+<text x="217" y="40" font-size="8.5" fill="#0b5d8f" text-anchor="middle" font-weight="normal">3</text>
+<text x="261" y="40" font-size="8.5" fill="#0b5d8f" text-anchor="middle" font-weight="normal">4</text>
+<text x="305" y="40" font-size="8.5" fill="#0b5d8f" text-anchor="middle" font-weight="normal">5</text>
+<text x="349" y="40" font-size="8.5" fill="#0b5d8f" text-anchor="middle" font-weight="normal">6</text>
+<text x="393" y="40" font-size="8.5" fill="#0b5d8f" text-anchor="middle" font-weight="normal">7</text>
+<text x="437" y="40" font-size="8.5" fill="#0b5d8f" text-anchor="middle" font-weight="normal">8</text>
+<text x="481" y="40" font-size="8.5" fill="#0b5d8f" text-anchor="middle" font-weight="normal">9</text>
+<text x="525" y="40" font-size="8.5" fill="#0b5d8f" text-anchor="middle" font-weight="normal">10</text>
+<text x="100" y="96" font-size="9" fill="#0e7c6b" text-anchor="end" font-weight="bold">0-based (BED, BAM internals)</text>
+<line x1="110" y1="80" x2="110" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="110" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">0</text>
+<line x1="154" y1="80" x2="154" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="154" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">1</text>
+<line x1="198" y1="80" x2="198" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="198" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">2</text>
+<line x1="242" y1="80" x2="242" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="242" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">3</text>
+<line x1="286" y1="80" x2="286" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="286" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">4</text>
+<line x1="330" y1="80" x2="330" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="330" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">5</text>
+<line x1="374" y1="80" x2="374" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="374" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">6</text>
+<line x1="418" y1="80" x2="418" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="418" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">7</text>
+<line x1="462" y1="80" x2="462" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="462" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">8</text>
+<line x1="506" y1="80" x2="506" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="506" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">9</text>
+<line x1="550" y1="80" x2="550" y2="88" stroke="#0e7c6b" stroke-width="1"/>
+<text x="550" y="98" font-size="8.5" fill="#0e7c6b" text-anchor="middle" font-weight="normal">10</text>
+<rect x="198" y="46" width="132" height="30" rx="3" fill="none" stroke="#a92a2a" stroke-width="2" />
+<path d="M198,126 L330,126" stroke="#a92a2a" stroke-width="1.4"/>
+<line x1="198" y1="122" x2="198" y2="130" stroke="#a92a2a" stroke-width="1.4"/>
+<line x1="330" y1="122" x2="330" y2="130" stroke="#a92a2a" stroke-width="1.4"/>
+<text x="264.0" y="144" font-size="9" fill="#a92a2a" text-anchor="middle" font-weight="bold">the same 3 bases (GTA)</text>
+<rect x="60" y="156" width="520" height="56" rx="4" fill="#f7f9fb" stroke="#c3ceda" stroke-width="1" />
+<text x="74" y="176" font-size="9.5" fill="#0e7c6b" text-anchor="start" font-weight="bold">BED</text>
+<text x="120" y="176" font-size="9.5" fill="#16212e" text-anchor="start" font-weight="normal" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">chr1  2  5</text>
+<text x="250" y="176" font-size="8.7" fill="#5f7288" text-anchor="start" font-weight="normal">start is 0-based, end is exclusive</text>
+<text x="74" y="198" font-size="9.5" fill="#0b5d8f" text-anchor="start" font-weight="bold">VCF/GTF</text>
+<text x="140" y="198" font-size="9.5" fill="#16212e" text-anchor="start" font-weight="normal" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">chr1  3  5</text>
+<text x="250" y="198" font-size="8.7" fill="#5f7288" text-anchor="start" font-weight="normal">both 1-based and inclusive</text>
+<text x="320" y="232" font-size="9.2" fill="#a92a2a" text-anchor="middle" font-weight="bold">Mixing these silently shifts every feature by one base.</text>
+</svg>

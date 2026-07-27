@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7. Variant calling &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" class="active" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 7. Variant calling</div>
+    <h1>7. DNA variant calling</h1><p class="lede">Germline and somatic SNVs and indels: GATK best practices, bcftools, filtering, annotation and interpretation.</p><h2 id="7-1-what-is-a-variant-call-really">7.1 What is a variant call, really?</h2><p>At each genomic position the caller asks: given the pile of reads, their base calls and their qualities, what genotype best explains the data? It is a probabilistic model, not a lookup. Modern callers (GATK HaplotypeCaller, FreeBayes, DeepVariant) do <b>local haplotype assembly</b>: they reassemble the reads in an active region into candidate haplotypes, which handles indels and clustered variants far better than naive per-base pileup counting.</p><div class="tablewrap"><table class=""><thead><tr><th>Variant class</th><th>Size</th><th>Typical caller</th></tr></thead><tbody><tr><td>SNV / SNP</td><td>1 bp substitution</td><td>HaplotypeCaller, DeepVariant, bcftools, FreeBayes</td></tr><tr><td>Indel</td><td>1&ndash;50 bp insertion or deletion</td><td>HaplotypeCaller, DeepVariant</td></tr><tr><td>MNV</td><td>Adjacent substitutions on the same haplotype</td><td>HaplotypeCaller (as one record)</td></tr><tr><td>Structural variant</td><td>&gt;50 bp: DEL, DUP, INV, INS, TRA</td><td>Manta, Delly, Sniffles &mdash; see chapter 8</td></tr><tr><td>CNV</td><td>Copy number gain/loss</td><td>CNVkit, GATK gCNV, Control-FREEC &mdash; chapter 8</td></tr><tr><td>Repeat expansion</td><td>STR expansions</td><td>ExpansionHunter, Straglr</td></tr></tbody></table></div><figure class="sfig"><div class="sfig-img"><img src="assets/fig/umi_duplicates.svg" alt="Without UMIs, reads sharing a start position are indistinguishable from PCR duplicates and get discarded. A UMI tags each original molecule before amplification, so genuine independent molecules are retained &mdash; essential for low-frequency somatic and ctDNA variant detection." loading="lazy"></div><figcaption><b>Figure 1.</b> Without UMIs, reads sharing a start position are indistinguishable from PCR duplicates and get discarded. A UMI tags each original molecule before amplification, so genuine independent molecules are retained &mdash; essential for low-frequency somatic and ctDNA variant detection.<span class="fig-note">Schematic.</span></figcaption></figure><h2 id="7-2-germline-calling-gatk-best-practices">7.2 Germline calling: GATK best practices</h2><figure class="flow" data-flow data-total="8"><figcaption><span class="fig-tag">Workflow</span>Germline short variant discovery<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="germline-short-variant-discovery-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>Analysis-ready BAM</b><span class="fmeta">aligned, duplicate-marked, BQSR-applied (chapter 6)</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="germline-short-variant-discovery-0-d"><div class="fdetail-in"><p>The output of chapter 6: aligned, coordinate-sorted, duplicate-marked and (ideally) recalibrated, with correct read groups. GATK refuses to run without @RG tags.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="germline-short-variant-discovery-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Per-sample calling in GVCF mode</b><span class="fmeta">gatk HaplotypeCaller -ERC GVCF &rarr; sample.g.vcf.gz</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="germline-short-variant-discovery-1-d"><div class="fdetail-in"><p>GVCF mode emits a record for <i>every</i> position, including reference blocks with their confidence. That distinction between 'confidently homozygous reference' and 'no data' is what makes correct joint genotyping possible later.</p><div class="fd-cmd">gatk HaplotypeCaller -R ref.fa -I final.bam -O s.g.vcf.gz -ERC GVCF</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="germline-short-variant-discovery-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Consolidate samples</b><span class="fmeta">GenomicsDBImport (or CombineGVCFs for small cohorts)</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="germline-short-variant-discovery-2-d"><div class="fdetail-in"><p>Combines per-sample GVCFs into one queryable store. GenomicsDBImport scales to thousands of samples; CombineGVCFs is simpler but only practical for small cohorts.</p><div class="fd-cmd">gatk GenomicsDBImport --genomicsdb-workspace-path gdb -L chr1 \
+  --sample-name-map map.txt --batch-size 50</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="germline-short-variant-discovery-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>Joint genotyping</b><span class="fmeta">gatk GenotypeGVCFs &rarr; cohort.vcf.gz</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="germline-short-variant-discovery-3-d"><div class="fdetail-in"><p>Genotypes all samples together at every site. Joint calling raises sensitivity for low-coverage samples because evidence is shared across the cohort.</p><div class="fd-cmd">gatk GenotypeGVCFs -R ref.fa -V gendb://gdb -O cohort.vcf.gz</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="germline-short-variant-discovery-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>Filter</b><span class="fmeta">VQSR for large cohorts, or hard filters for 1-few samples</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="germline-short-variant-discovery-4-d"><div class="fdetail-in"><p>VQSR trains a model against known truth sets and needs a large cohort. With one or a few samples use hard filters instead, and always filter SNPs and indels with separate thresholds.</p><div class="fd-cmd">gatk VariantFiltration -V snps.vcf.gz -O snps.filt.vcf.gz \
+  -filter "QD < 2.0" --filter-name QD2 \
+  -filter "FS > 60.0" --filter-name FS60</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="germline-short-variant-discovery-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>Normalise + decompose</b><span class="fmeta">bcftools norm -m -both -f ref.fa</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="germline-short-variant-discovery-5-d"><div class="fdetail-in"><p>Splits multiallelic records and left-aligns indels so the same variant is always written the same way. Skip this and identical variants will fail to match between VCFs.</p><div class="fd-cmd">bcftools norm -f ref.fa -m -both in.vcf.gz -Oz -o norm.vcf.gz</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="germline-short-variant-discovery-6-d" data-step="6"><span class="fnum"><span>7</span></span><span class="fbody"><b>Annotate</b><span class="fmeta">VEP / SnpEff / ANNOVAR + gnomAD, ClinVar</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="germline-short-variant-discovery-6-d"><div class="fdetail-in"><p>Adds consequence, gene, population frequency and clinical significance &mdash; the information you actually filter on.</p><div class="fd-cmd">vep -i norm.vcf.gz -o annotated.vcf --vcf --cache --offline \
+  --assembly GRCh38 --everything --fork 8</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="germline-short-variant-discovery-7-d" data-step="7"><span class="fnum"><span>8</span></span><span class="fbody"><b>Prioritise &amp; review</b><span class="fmeta">inheritance model, allele frequency, predicted impact, IGV check</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="germline-short-variant-discovery-7-d"><div class="fdetail-in"><p>Filter by frequency, predicted impact and inheritance model, intersect with a phenotype-driven gene list, then inspect every surviving candidate in IGV before believing it.</p></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 8</span><button type="button" data-freset>Reset</button></div></figure><h3 id="step-1-mdash-per-sample-gvcf">Step 1 &mdash; per-sample GVCF</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">gatk --java-options "-Xmx8g" HaplotypeCaller \
+  -R refs/GRCh38.fa \
+  -I 03_aligned/sample1.analysisready.bam \
+  -O 04_variants/sample1.g.vcf.gz \
+  -ERC GVCF \
+  -L refs/wgs_calling_regions.interval_list \
+  --native-pair-hmm-threads 4</code></pre></div><p>A GVCF records <i>every</i> position, including reference blocks with their confidence. That is what makes joint genotyping possible later: the caller can distinguish 'this sample is hom-ref here' from 'we had no data here'.</p><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>chr1  10001  .  T  &lt;NON_REF&gt;  .  .  END=10056  GT:DP:GQ:MIN_DP:PL  0/0:24:60:21:0,63,945
+chr1  17385  .  G  A,&lt;NON_REF&gt;  842.77  .  DP=54  GT:AD:DP:GQ:PL  0/1:27,27,0:54:99:873,0,861,954,942,1896</code></pre></div><h3 id="step-2-mdash-joint-genotyping">Step 2 &mdash; joint genotyping</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Build a GenomicsDB from all sample GVCFs (scale to hundreds of samples)
+gatk GenomicsDBImport \
+  --genomicsdb-workspace-path 04_variants/gdb_chr1 \
+  -L chr1 \
+  --sample-name-map metadata/gvcf_map.txt \
+  --batch-size 50 --reader-threads 4
+
+# gvcf_map.txt is two tab-separated columns: sampleName &lt;TAB&gt; path/to/sample.g.vcf.gz
+
+gatk GenotypeGVCFs \
+  -R refs/GRCh38.fa \
+  -V gendb://04_variants/gdb_chr1 \
+  -O 04_variants/cohort.chr1.vcf.gz</code></pre></div><h3 id="step-3-mdash-filtering">Step 3 &mdash; filtering</h3><p>With &ge;30 exomes or &ge;10 WGS samples, use <b>VQSR</b> (machine learning against known truth sets). With one or a few samples, use <b>hard filters</b>. Split SNPs and indels &mdash; they need different thresholds.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Separate SNPs and indels
+gatk SelectVariants -V cohort.vcf.gz -select-type SNP   -O snps.vcf.gz
+gatk SelectVariants -V cohort.vcf.gz -select-type INDEL -O indels.vcf.gz
+
+# Recommended GATK hard filters for SNPs
+gatk VariantFiltration -V snps.vcf.gz -O snps.filt.vcf.gz \
+  -filter "QD &lt; 2.0"                --filter-name "QD2" \
+  -filter "QUAL &lt; 30.0"             --filter-name "QUAL30" \
+  -filter "SOR &gt; 3.0"               --filter-name "SOR3" \
+  -filter "FS &gt; 60.0"               --filter-name "FS60" \
+  -filter "MQ &lt; 40.0"               --filter-name "MQ40" \
+  -filter "MQRankSum &lt; -12.5"       --filter-name "MQRankSum-12.5" \
+  -filter "ReadPosRankSum &lt; -8.0"   --filter-name "ReadPosRankSum-8"
+
+# Recommended hard filters for indels
+gatk VariantFiltration -V indels.vcf.gz -O indels.filt.vcf.gz \
+  -filter "QD &lt; 2.0"              --filter-name "QD2" \
+  -filter "QUAL &lt; 30.0"           --filter-name "QUAL30" \
+  -filter "FS &gt; 200.0"            --filter-name "FS200" \
+  -filter "ReadPosRankSum &lt; -20.0" --filter-name "ReadPosRankSum-20"
+
+gatk MergeVcfs -I snps.filt.vcf.gz -I indels.filt.vcf.gz -O cohort.filtered.vcf.gz</code></pre></div><details class="acc"><summary>What those annotations mean</summary><div class="acc-body"><dl class="kv"><dt>QD</dt><dd>Quality by Depth &mdash; variant confidence divided by depth. Low QD = lots of reads but weak evidence.</dd><dt>FS</dt><dd>Fisher Strand &mdash; Phred-scaled strand bias. High FS = the variant appears mostly on one strand (artefact).</dd><dt>SOR</dt><dd>Strand Odds Ratio &mdash; another strand bias measure, better for high-coverage data.</dd><dt>MQ</dt><dd>Root-mean-square mapping quality of reads at the site. Low MQ = repetitive region.</dd><dt>MQRankSum</dt><dd>Do alt-supporting reads have systematically worse mapping quality than ref-supporting ones?</dd><dt>ReadPosRankSum</dt><dd>Does the alt allele always appear near read ends? That is a classic artefact signature.</dd></dl></div></details><h2 id="7-3-the-lightweight-alternative-bcftools">7.3 The lightweight alternative: bcftools</h2><p>For bacteria, small genomes, teaching, or a quick look, the bcftools pipeline is one line and needs no known-sites resources.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">bcftools mpileup -Ou -f refs/genome.fa -q 20 -Q 20 --annotate FORMAT/AD,FORMAT/DP sample.bam \
+| bcftools call -mv -Ou \
+| bcftools norm -f refs/genome.fa -m -both -Oz -o calls.vcf.gz
+
+tabix -p vcf calls.vcf.gz
+
+# Quality filtering
+bcftools filter -s LOWQUAL -e 'QUAL&lt;30 || DP&lt;10 || MQ&lt;40' calls.vcf.gz -Oz -o calls.filt.vcf.gz
+bcftools view -f PASS calls.filt.vcf.gz | bcftools stats - | grep "^SN"</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>SN      0       number of records:      28471
+SN      0       number of SNPs: 26109
+SN      0       number of indels:       2362
+SN      0       number of multiallelic sites:   0</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p><code>-m -both</code> in <code>bcftools norm</code> splits multiallelic sites into separate rows and left-aligns indels. Do this before any comparison, annotation or merging &mdash; otherwise the same variant written two different ways will look like two different variants.</p></div></div><h2 id="7-4-somatic-variant-calling-tumour-vs-normal">7.4 Somatic variant calling (tumour vs normal)</h2><p>Somatic calling is harder: variants are present in only a fraction of cells (subclonal), tumours are aneuploid and impure, and you must separate somatic from germline. The standard is a matched normal sample plus a panel of normals to catch recurrent artefacts.</p><figure class="flow" data-flow data-total="7"><figcaption><span class="fig-tag">Workflow</span>Somatic short variant workflow (GATK Mutect2)<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="somatic-short-variant-workflow-gatk-mutect2-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>Tumour + matched normal BAMs</b><span class="fmeta">same pipeline, same reference, ideally same batch</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="somatic-short-variant-workflow-gatk-mutect2-0-d"><div class="fdetail-in"><p>Process tumour and normal identically: same reference, same aligner, same pipeline version. Any asymmetry between them becomes a false somatic call.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="somatic-short-variant-workflow-gatk-mutect2-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Panel of Normals (PoN)</b><span class="fmeta">call on many normals, keep recurrent artefact sites</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="somatic-short-variant-workflow-gatk-mutect2-1-d"><div class="fdetail-in"><p>A panel of normals captures recurrent technical artefacts of your specific assay and instrument. Build it from many normal samples processed the same way &mdash; it is the single most effective false-positive filter.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="somatic-short-variant-workflow-gatk-mutect2-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Mutect2</b><span class="fmeta">joint tumour/normal calling with a germline resource (gnomAD AF)</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="somatic-short-variant-workflow-gatk-mutect2-2-d"><div class="fdetail-in"><p>Calls variants present in the tumour but not the normal, using a germline resource to recognise population variants and the PoN to recognise artefacts.</p><div class="fd-cmd">gatk Mutect2 -R ref.fa -I tumour.bam -I normal.bam -normal NORMAL \
+  --germline-resource af-only-gnomad.vcf.gz --panel-of-normals pon.vcf.gz \
+  --f1r2-tar-gz f1r2.tar.gz -O unfiltered.vcf.gz</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="somatic-short-variant-workflow-gatk-mutect2-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>GetPileupSummaries + CalculateContamination</b><span class="fmeta">estimate cross-sample contamination</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="somatic-short-variant-workflow-gatk-mutect2-3-d"><div class="fdetail-in"><p>Estimates how much of the tumour sample is actually contaminating DNA from another individual, which otherwise appears as low-fraction somatic variants.</p><div class="fd-cmd">gatk GetPileupSummaries -I tumour.bam -V common.vcf.gz -L common.vcf.gz -O pileups.table
+gatk CalculateContamination -I pileups.table -O contamination.table</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="somatic-short-variant-workflow-gatk-mutect2-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>LearnReadOrientationModel</b><span class="fmeta">model FFPE / oxoG artefacts</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="somatic-short-variant-workflow-gatk-mutect2-4-d"><div class="fdetail-in"><p>Models orientation bias artefacts: FFPE deamination produces spurious C&gt;T, and oxidative damage during shearing produces G&gt;T. Both appear on only one read orientation.</p><div class="fd-cmd">gatk LearnReadOrientationModel -I f1r2.tar.gz -O read-orientation-model.tar.gz</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="somatic-short-variant-workflow-gatk-mutect2-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>FilterMutectCalls</b><span class="fmeta">apply all the above into FILTER</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="somatic-short-variant-workflow-gatk-mutect2-5-d"><div class="fdetail-in"><p>Applies every model above to populate the FILTER column. Only then take PASS variants.</p><div class="fd-cmd">gatk FilterMutectCalls -R ref.fa -V unfiltered.vcf.gz \
+  --contamination-table contamination.table \
+  --ob-priors read-orientation-model.tar.gz -O filtered.vcf.gz</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="somatic-short-variant-workflow-gatk-mutect2-6-d" data-step="6"><span class="fnum"><span>7</span></span><span class="fbody"><b>Annotate + review</b><span class="fmeta">VEP, OncoKB/CIViC, IGV inspection of every reportable variant</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="somatic-short-variant-workflow-gatk-mutect2-6-d"><div class="fdetail-in"><p>Annotate for clinical actionability (OncoKB, CIViC, COSMIC) and manually review every variant you intend to report. Somatic calling has a higher false-positive rate than germline &mdash; visual confirmation is mandatory.</p></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 7</span><button type="button" data-freset>Reset</button></div></figure><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># 1. Call
+gatk Mutect2 \
+  -R refs/GRCh38.fa \
+  -I tumour.bam -I normal.bam \
+  -normal NORMAL_SAMPLE_NAME \
+  --germline-resource refs/af-only-gnomad.hg38.vcf.gz \
+  --panel-of-normals refs/pon.vcf.gz \
+  --f1r2-tar-gz f1r2.tar.gz \
+  -O somatic.unfiltered.vcf.gz
+
+# 2. Read orientation artefacts (FFPE C&gt;T, oxoG G&gt;T)
+gatk LearnReadOrientationModel -I f1r2.tar.gz -O read-orientation-model.tar.gz
+
+# 3. Contamination
+gatk GetPileupSummaries -I tumour.bam -V refs/small_exac_common_3.hg38.vcf.gz \
+  -L refs/small_exac_common_3.hg38.vcf.gz -O tumour.pileups.table
+gatk CalculateContamination -I tumour.pileups.table -O contamination.table \
+  --tumor-segmentation segments.table
+
+# 4. Filter
+gatk FilterMutectCalls -R refs/GRCh38.fa -V somatic.unfiltered.vcf.gz \
+  --contamination-table contamination.table \
+  --tumor-segmentation segments.table \
+  --ob-priors read-orientation-model.tar.gz \
+  -O somatic.filtered.vcf.gz
+
+bcftools view -f PASS somatic.filtered.vcf.gz -Oz -o somatic.pass.vcf.gz</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>chr7  140753336  .  A  T  .  PASS  AS_FilterStatus=SITE;DP=412;TLOD=88.42;POPAF=6.00
+  GT:AD:AF:DP:F1R2:F2R1  0/1:298,114:0.276:412:142,55:156,59</code></pre></div><p>Read that as: 114 of 412 reads support the alt allele, giving a variant allele fraction (AF) of 0.276. The F1R2/F2R1 counts are balanced, so this is not an orientation artefact. This is the BRAF V600E hotspot.</p><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>No matched normal?</b> Tumour-only calling is possible but you will need aggressive filtering against gnomAD population frequencies to remove germline variants, and your false-positive rate will be much higher. Never report tumour-only somatic calls clinically without orthogonal validation.</p></div></div><h2 id="7-5-annotation">7.5 Annotation</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Ensembl VEP - the most complete annotator
+vep -i somatic.pass.vcf.gz -o annotated.vcf --vcf --cache --offline \
+    --assembly GRCh38 --species homo_sapiens \
+    --everything --fork 8 \
+    --custom refs/clinvar.vcf.gz,ClinVar,vcf,exact,0,CLNSIG,CLNDN \
+    --plugin CADD,refs/whole_genome_SNVs.tsv.gz
+
+# SnpEff - lighter and faster
+snpEff -v GRCh38.105 input.vcf.gz &gt; annotated.vcf
+SnpSift annotate refs/clinvar.vcf.gz annotated.vcf &gt; annotated.clinvar.vcf
+
+# Pull an analysis table out of the annotated VCF
+bcftools +split-vep annotated.vcf -f '%CHROM\t%POS\t%REF\t%ALT\t%SYMBOL\t%Consequence\t%IMPACT\t%gnomADg_AF\t%CLNSIG\n' \
+  -d -A tab &gt; variants_table.tsv
+head -4 variants_table.tsv</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>chr1   17385     G  A  WASH7P   downstream_gene_variant  MODIFIER  0.2841   .
+chr7   140753336 A  T  BRAF     missense_variant         MODERATE  .        Pathogenic
+chr17  7674220   C  T  TP53     stop_gained              HIGH      .        Pathogenic
+chr13  32340301  AG A  BRCA2    frameshift_variant       HIGH      1.2e-05  Pathogenic</code></pre></div><div class="tablewrap"><table class=""><thead><tr><th>Annotation source</th><th>Gives you</th></tr></thead><tbody><tr><td><b>Consequence (SO terms)</b></td><td>missense, stop_gained, frameshift, splice_acceptor, synonymous, intron...</td></tr><tr><td><b>IMPACT</b></td><td>HIGH / MODERATE / LOW / MODIFIER &mdash; a quick triage axis</td></tr><tr><td><b>gnomAD AF</b></td><td>Population allele frequency &mdash; common = almost never a rare disease cause</td></tr><tr><td><b>ClinVar CLNSIG</b></td><td>Curated clinical significance (Pathogenic / Benign / VUS)</td></tr><tr><td><b>CADD, REVEL, SIFT, PolyPhen</b></td><td>In-silico deleteriousness predictions (supporting evidence only)</td></tr><tr><td><b>SpliceAI</b></td><td>Predicted splicing impact, including deep intronic variants</td></tr><tr><td><b>COSMIC / OncoKB / CIViC</b></td><td>Somatic cancer relevance and actionability</td></tr></tbody></table></div><h2 id="7-6-filtering-strategy-for-rare-disease">7.6 Filtering strategy for rare disease</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># A typical prioritisation cascade for a trio / singleton
+bcftools view -f PASS annotated.vcf.gz \
+| bcftools filter -i 'INFO/gnomADg_AF &lt; 0.001 || INFO/gnomADg_AF="."' \
+| bcftools filter -i 'INFO/IMPACT="HIGH" || INFO/IMPACT="MODERATE"' \
+| bcftools filter -i 'FORMAT/DP &gt;= 10 &amp; FORMAT/GQ &gt;= 20' \
+  -Oz -o candidates.vcf.gz
+
+bcftools stats candidates.vcf.gz | grep "number of records"</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>SN      0       number of records:      37</code></pre></div><ol class="steps"><li><b>Quality:</b> keep PASS, depth &ge;10&ndash;20, GQ &ge;20.</li><li><b>Frequency:</b> for a rare dominant disorder, AF &lt; 0.0001; recessive, AF &lt; 0.01.</li><li><b>Impact:</b> HIGH (LoF) and MODERATE (missense) first; do not forget splice and deep-intronic if nothing is found.</li><li><b>Inheritance:</b> de novo (absent in both parents), homozygous recessive, compound heterozygous, X-linked.</li><li><b>Gene relevance:</b> intersect with a phenotype-driven gene panel (HPO terms, PanelApp, Exomiser).</li><li><b>Manual review:</b> open every surviving candidate in IGV before you believe it.</li></ol><div class="callout key"><div class="c-title">Key idea</div><div><p><b>ACMG/AMP guidelines</b> define how to classify a variant as Pathogenic, Likely Pathogenic, VUS, Likely Benign or Benign using weighted evidence codes (PVS1, PS1&ndash;4, PM1&ndash;6, PP1&ndash;5, BA1, BS1&ndash;4, BP1&ndash;7). Any clinical interpretation must follow them &mdash; a bioinformatic filter is not a diagnosis.</p></div></div><h2 id="7-7-benchmarking-your-calls">7.7 Benchmarking your calls</h2><p>The Genome in a Bottle (GIAB) consortium provides truth sets for reference samples (HG001&ndash;HG007). Running your pipeline on GIAB data and comparing to truth is the only honest way to know your sensitivity and precision.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># hap.py / rtg vcfeval - the standard comparison tools
+hap.py truth.vcf.gz query.vcf.gz \
+  -f HG002_confident_regions.bed \
+  -r refs/GRCh38.fa \
+  -o benchmark_results --engine=vcfeval --threads 8</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Type    Filter  TRUTH.TOTAL  TP       FN     QUERY.TOTAL  FP     METRIC.Recall  METRIC.Precision  METRIC.F1_Score
+INDEL   PASS    525469       509821   15648  521003       9214   0.970218       0.982314          0.976229
+SNP     PASS    3365152      3341887  23265  3352104      10217  0.993087       0.996962          0.995021</code></pre></div>
+    <nav class="pager"><a class="pg prev" href="alignment.html"><span>&larr; Previous</span><b>6. Alignment</b></a><a class="pg next" href="sv-cnv.html"><span>Next &rarr;</span><b>8. SV &amp; CNV</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

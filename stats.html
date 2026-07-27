@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>17. Statistics &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" class="active" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 17. Statistics</div>
+    <h1>17. Statistics for NGS</h1><p class="lede">The handful of statistical ideas that decide whether your results are real.</p><h2 id="18-1-why-count-data-needs-special-models">18.1 Why count data needs special models</h2><p>NGS produces <b>counts</b>: reads per gene, per peak, per taxon. Counts are non-negative integers with variance that grows with the mean, so a t-test on raw counts is inappropriate. The standard model is the <b>negative binomial</b> distribution, which is a Poisson with an extra <i>dispersion</i> parameter capturing biological variability between replicates.</p><dl class="kv"><dt>Poisson</dt><dd>Variance = mean. Describes technical/sampling noise only. Adequate for technical replicates.</dd><dt>Negative binomial</dt><dd>Variance = mean + dispersion &times; mean&sup2;. Adds biological variability. Used by DESeq2 and edgeR.</dd><dt>Dispersion</dt><dd>How much replicates of the same condition disagree. With few replicates it must be shrunk toward a fitted trend &mdash; that borrowing of information across genes is the core innovation of DESeq2/edgeR.</dd><dt>Beta-binomial</dt><dd>For proportions like methylation (C out of C+T reads). Used by DSS, methylKit.</dd><dt>Zero-inflation</dt><dd>Extra zeros beyond the model. Once thought essential for scRNA-seq; current consensus is that UMI counts are adequately modelled without it.</dd></dl><h2 id="18-2-multiple-testing">18.2 Multiple testing</h2><p>Test 20,000 genes at p &lt; 0.05 and you expect ~1000 false positives even if nothing is different. You must correct.</p><div class="tablewrap"><table class=""><thead><tr><th>Method</th><th>Controls</th><th>Behaviour</th><th>Use when</th></tr></thead><tbody><tr><td>Bonferroni</td><td>Family-wise error rate (any false positive)</td><td>Very strict; p &times; n</td><td>GWAS, few critical tests</td></tr><tr><td>Benjamini&ndash;Hochberg (FDR)</td><td>Expected proportion of false discoveries</td><td>The standard in genomics</td><td>DE genes, peaks, DMRs</td></tr><tr><td>Storey q-value</td><td>FDR, estimating the null proportion</td><td>More powerful than BH</td><td>Large-scale screens</td></tr><tr><td>Independent filtering</td><td>Boosts power by removing genes with no chance</td><td>DESeq2 does this automatically</td><td>Always (built in)</td></tr></tbody></table></div><p>An FDR of 0.05 on a list of 500 genes means you expect about 25 of them to be false positives. That is a property of the list, not of any single gene.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r"># In R
+padj &lt;- p.adjust(pvals, method = "BH")
+
+# In Python
+from statsmodels.stats.multitest import multipletests
+rej, padj, _, _ = multipletests(pvals, alpha=0.05, method="fdr_bh")</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p><b>The p-value histogram is a free diagnostic.</b> Plot your raw p-values. A healthy result is uniform between 0 and 1 with a spike near zero. A hill in the middle or a spike at 1 means your model is misspecified (wrong covariates, batch not accounted for, or a bad filtering step) &mdash; fix that before interpreting anything.</p></div></div><figure class="sfig" style="max-width:700px"><div class="sfig-img"><img src="assets/fig/dispersion_phist.svg" alt="Two essential diagnostics. Left: DESeq2 shrinks noisy gene-wise dispersion estimates toward a fitted trend, which is what makes analysis with three replicates possible. Right: a healthy p-value histogram is uniform with a spike near zero." loading="lazy"></div><figcaption><b>Figure 1.</b> Two essential diagnostics. Left: DESeq2 shrinks noisy gene-wise dispersion estimates toward a fitted trend, which is what makes analysis with three replicates possible. Right: a healthy p-value histogram is uniform with a spike near zero.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><h2 id="18-3-replicates-power-and-effect-size">18.3 Replicates, power and effect size</h2><div class="tablewrap"><table class=""><thead><tr><th>Replicates per group</th><th>What you can detect</th><th>Comment</th></tr></thead><tbody><tr><td>1</td><td>Nothing statistically</td><td>Descriptive only; dispersion cannot be estimated</td></tr><tr><td>2</td><td>Very large changes, unreliably</td><td>Minimum publishable, but underpowered</td></tr><tr><td>3</td><td>~2-fold changes in well-expressed genes</td><td>The common standard</td></tr><tr><td>5&ndash;6</td><td>~1.5-fold changes</td><td>Comfortable; recommended for anything subtle</td></tr><tr><td>10+</td><td>Small effects, and enables covariate modelling</td><td>Human cohorts, clinical work</td></tr></tbody></table></div><figure class="sfig" style="max-width:580px"><div class="sfig-img"><img src="assets/fig/power_replicates.svg" alt="Statistical power depends far more on replicate number than on sequencing depth, and the required number rises sharply with biological variability. Human tissue studies need many more replicates than inbred model organisms." loading="lazy"></div><figcaption><b>Figure 2.</b> Statistical power depends far more on replicate number than on sequencing depth, and the required number rises sharply with biological variability. Human tissue studies need many more replicates than inbred model organisms.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><p>For a fixed budget, adding replicates beats adding depth once you are past ~10&ndash;20 M reads per RNA-seq sample. Depth reduces technical (Poisson) noise, which is already small; replicates reduce biological noise, which dominates.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r"># Power analysis for RNA-seq before you sequence
+library(RNASeqPower)
+rnapower(depth = 20, cv = 0.4, effect = 2, alpha = 0.05, power = 0.8)
+# depth  = average per-gene coverage
+# cv     = biological coefficient of variation
+#          (~0.1 inbred model organisms, 0.4 human cell lines, 0.6+ human tissue)
+# effect = fold change you want to detect</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>[1] 5.412   # samples per group needed</code></pre></div><h2 id="18-4-batch-effects-and-confounding">18.4 Batch effects and confounding</h2><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Confounding cannot be fixed by statistics.</b> If all your controls were sequenced in January and all your treated samples in June, the batch effect and the treatment effect are mathematically indistinguishable. No software can separate them. The fix happens at the design stage: randomise and balance.</p></div></div><ul class="bullets"><li><b>Prevent:</b> randomise samples across batches, lanes, days and operators; balance every known covariate.</li><li><b>Record:</b> extraction date, kit lot, operator, lane, RIN, storage time &mdash; you cannot model what you did not write down.</li><li><b>Detect:</b> PCA/MDS coloured by batch; hierarchical clustering; correlation of PCs with metadata.</li><li><b>Model:</b> include batch as a covariate (<code>design = ~ batch + condition</code>). This is far better than removing it.</li><li><b>Estimate hidden batches:</b> <code>sva</code>, <code>RUVSeq</code>, or PEER when you suspect unrecorded variation.</li><li><b>Correct only for visualisation:</b> <code>limma::removeBatchEffect</code>, <code>ComBat</code>. Never feed batch-corrected values into a model that also includes batch.</li></ul><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r"># Detect: how much does each PC correlate with each metadata variable?
+vsd &lt;- vst(dds)
+pcs &lt;- prcomp(t(assay(vsd)))$x[, 1:5]
+for (v in c("condition","batch","RIN","lane")) {
+  cat(v, ":", apply(pcs, 2, function(p) summary(lm(p ~ colData(dds)[[v]]))$r.squared), "\n")
+}
+
+# Model it
+design(dds) &lt;- ~ batch + condition
+dds &lt;- DESeq(dds)
+
+# Estimate unknown confounders
+library(sva)
+mod  &lt;- model.matrix(~ condition, colData(dds))
+mod0 &lt;- model.matrix(~ 1, colData(dds))
+svseq &lt;- svaseq(counts(dds, normalized = TRUE), mod, mod0, n.sv = 2)
+colData(dds)$SV1 &lt;- svseq$sv[,1]; colData(dds)$SV2 &lt;- svseq$sv[,2]
+design(dds) &lt;- ~ SV1 + SV2 + condition</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>condition : 0.412 0.088 0.021 0.012 0.008
+batch     : 0.781 0.104 0.044 0.019 0.011      &lt;-- batch dominates PC1!
+RIN       : 0.114 0.302 0.088 0.024 0.014
+lane      : 0.041 0.022 0.019 0.008 0.004</code></pre></div><h2 id="18-5-normalisation-briefly">18.5 Normalisation, briefly</h2><p>Normalisation removes technical differences so biological ones become visible. The key subtlety is <b>composition bias</b>: if one gene takes 30% of the reads in a sample, every other gene appears depressed. Simple total-count scaling does not fix this; median-of-ratios (DESeq2) and TMM (edgeR) do, by assuming most features are unchanged.</p><div class="callout warn"><div class="c-title">Watch out</div><div><p>That assumption breaks under global shifts (a drug that halves all transcription, a global chromatin change). In those cases use <b>spike-in controls</b> (ERCC for RNA, Drosophila chromatin for ChIP) &mdash; they are the only way to detect a global change.</p></div></div><h2 id="18-6-statistical-mistakes-that-recur-in-ngs-papers">18.6 Statistical mistakes that recur in NGS papers</h2><ol class="steps"><li>Using raw p-values instead of FDR-adjusted values.</li><li>Treating cells in scRNA-seq as independent replicates (pseudoreplication) &mdash; use pseudobulk.</li><li>Selecting genes on the same data used to test them (double dipping / circular analysis).</li><li>Comparing 'significant in A but not in B' instead of directly testing the interaction.</li><li>Reporting fold changes of genes with near-zero counts (huge ratios, no evidence) &mdash; use shrunken LFCs.</li><li>Using the whole genome as the enrichment background instead of expressed/testable genes.</li><li>Ignoring an obvious batch structure visible in the PCA.</li><li>Removing an 'outlier' sample without a documented technical reason.</li><li>Claiming a difference from non-overlapping error bars.</li><li>Concluding causation from a co-expression or correlation network.</li></ol><div class="callout key"><div class="c-title">Key idea</div><div><p><b>Double dipping</b> is the subtlest one. In scRNA-seq you cluster cells based on gene expression, then test whether those genes differ between clusters &mdash; they must, by construction. The resulting p-values are meaningless as evidence that the clusters are real. Use marker genes descriptively, or methods designed for post-clustering inference.</p></div></div><h2 id="18-7-reproducibility-checklist">18.7 Reproducibility checklist</h2><ul class="bullets"><li>Every tool with its exact version recorded (<code>conda env export</code>, or containers).</li><li>Every parameter in a script, not typed into a terminal.</li><li>Reference genome and annotation with source URL and release number.</li><li>Random seeds set (clustering, UMAP, subsampling, imputation).</li><li>Raw data deposited in SRA/GEO/ENA with complete metadata.</li><li>Code in a public git repository with a README that reproduces the figures.</li><li>Intermediate files documented, or the pipeline able to regenerate them.</li><li>Statistics described precisely: test used, covariates, correction method, thresholds, n.</li></ul>
+    <nav class="pager"><a class="pg prev" href="plants.html"><span>&larr; Previous</span><b>16. Plant &amp; crop genomics</b></a><a class="pg next" href="pipelines.html"><span>Next &rarr;</span><b>18. Nextflow &amp; Snakemake</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4. Linux &amp; setup &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" class="active" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 4. Linux &amp; setup</div>
+    <h1>4. Linux, conda &amp; the working environment</h1><p class="lede">The 30 commands, the folder discipline and the installation workflow that carry you through every later chapter.</p><h2 id="4-1-why-the-command-line">4.1 Why the command line</h2><p>NGS files are too large for spreadsheets and GUI tools, and reproducibility demands a written record of exactly what you did. A shell script is that record. You need far less Linux than you fear &mdash; roughly thirty commands cover 95% of daily work.</p><h2 id="4-2-survival-commands">4.2 Survival commands</h2><div class="tablewrap"><table class=""><thead><tr><th>Command</th><th>Does</th><th>Typical NGS use</th></tr></thead><tbody><tr><td><code>pwd / cd / ls -lh</code></td><td>Where am I, move, list with sizes</td><td>Navigating project folders</td></tr><tr><td><code>mkdir -p a/b/c</code></td><td>Create nested directories</td><td>Setting up a project skeleton</td></tr><tr><td><code>cp / mv / rm -i</code></td><td>Copy, move, delete (interactive)</td><td>Always use <code>-i</code> when deleting</td></tr><tr><td><code>less -S file</code></td><td>Page a file without wrapping lines</td><td>Viewing SAM/VCF/GTF</td></tr><tr><td><code>head -n / tail -n</code></td><td>First/last lines</td><td>Peeking at big files</td></tr><tr><td><code>wc -l</code></td><td>Count lines</td><td>Counting reads/variants</td></tr><tr><td><code>grep -c / -v / -P</code></td><td>Search text</td><td>Filtering headers, counting matches</td></tr><tr><td><code>cut -f1,2</code></td><td>Select columns</td><td>Pulling fields from BED/VCF</td></tr><tr><td><code>sort -k1,1 -k2,2n</code></td><td>Sort by column</td><td>Sorting BED files before bedtools</td></tr><tr><td><code>uniq -c</code></td><td>Collapse and count duplicates</td><td>Counting chromosomes, flags</td></tr><tr><td><code>awk '{print $1}'</code></td><td>Field-aware scripting</td><td>The bioinformatician's scalpel</td></tr><tr><td><code>sed 's/a/b/'</code></td><td>Stream substitution</td><td>Fixing chromosome names</td></tr><tr><td><code>tr</code></td><td>Translate characters</td><td>Complementing sequence, changing delimiters</td></tr><tr><td><code>zcat / gzip / bgzip</code></td><td>Compression</td><td>Everything is gzipped</td></tr><tr><td><code>tar -xzvf</code></td><td>Unpack archives</td><td>Reference bundles</td></tr><tr><td><code>wget / curl -O</code></td><td>Download</td><td>Fetching genomes</td></tr><tr><td><code>md5sum -c</code></td><td>Verify integrity</td><td>Confirming a 100 GB download is intact</td></tr><tr><td><code>chmod +x / 444</code></td><td>Permissions</td><td>Making scripts executable, raw data read-only</td></tr><tr><td><code>df -h / du -sh *</code></td><td>Disk space</td><td>NGS eats disks; check before you start</td></tr><tr><td><code>top / htop / free -h</code></td><td>CPU and RAM</td><td>Is STAR about to run out of memory?</td></tr><tr><td><code>nohup cmd &amp; / screen / tmux</code></td><td>Keep jobs alive after logout</td><td>Long alignments on a server</td></tr><tr><td><code>ln -s</code></td><td>Symbolic link</td><td>Reference genomes without duplicating 3 GB</td></tr><tr><td><code>xargs -P 4</code></td><td>Parallel execution</td><td>Running QC on many samples at once</td></tr><tr><td><code>seq / for loops</code></td><td>Iteration</td><td>Processing sample lists</td></tr></tbody></table></div><h3 id="pipes-and-redirection-mdash-the-core-idiom">Pipes and redirection &mdash; the core idiom</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">command &gt; file      # write stdout to file (overwrite)
+command &gt;&gt; file     # append
+command 2&gt; log.txt  # redirect errors only
+command &amp;&gt; all.log  # stdout + stderr
+cmd1 | cmd2 | cmd3  # pipe stdout of one into stdin of the next
+cmd &lt; file          # read stdin from file</code></pre></div><p>Piping avoids writing giant intermediate files. This is why you almost always see alignment piped straight into sorting:</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">bwa mem -t 8 ref.fa R1.fq.gz R2.fq.gz | samtools sort -@ 4 -o out.bam -</code></pre></div><h2 id="4-3-ten-one-liners-you-will-reuse-forever">4.3 Ten one-liners you will reuse forever</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># 1. Count reads in a gzipped FASTQ
+zcat R1.fq.gz | echo $((`wc -l`/4))
+
+# 2. Average read length
+zcat R1.fq.gz | awk 'NR%4==2{s+=length($0); n++} END{print s/n}'
+
+# 3. GC content of a FASTA
+awk '/^&gt;/{next}{gc+=gsub(/[GCgc]/,""); t+=length($0)} END{printf "GC = %.2f%%\n", 100*gc/t}' genome.fa
+
+# 4. Count reads per chromosome in a BAM
+samtools idxstats aln.bam | awk '{print $1, $3}' | head
+
+# 5. Extract sequence IDs from a FASTA
+grep "^&gt;" seqs.fa | sed 's/^&gt;//' | cut -d" " -f1 &gt; ids.txt
+
+# 6. Number of variants per chromosome in a VCF
+zcat var.vcf.gz | grep -v "^#" | cut -f1 | sort | uniq -c
+
+# 7. Total bases in a BED file
+awk '{s+=$3-$2} END{print s" bp"}' regions.bed
+
+# 8. Convert a multi-line FASTA to single-line
+awk '/^&gt;/{if(NR&gt;1)print "";printf "%s\n",$0;next}{printf "%s",$0} END{print ""}' in.fa &gt; out.fa
+
+# 9. Loop over all samples
+for r1 in fastq/*_R1.fastq.gz; do
+  sample=$(basename "$r1" _R1.fastq.gz)
+  echo "Processing $sample"
+  fastp -i "$r1" -I "fastq/${sample}_R2.fastq.gz" \
+        -o "trim/${sample}_R1.fq.gz" -O "trim/${sample}_R2.fq.gz" \
+        -h "qc/${sample}.html" -j "qc/${sample}.json" --thread 4
+done
+
+# 10. Run 4 jobs in parallel over a sample list
+cat samples.txt | xargs -P 4 -I{} sh -c 'fastqc fastq/{}_R1.fastq.gz -o qc/'</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>24881354
+150
+GC = 40.87%
+chr1 4021883
+chr2 4113092
+chr3 3390118</code></pre></div><h2 id="4-4-installing-tools-with-conda-mamba">4.4 Installing tools with conda / mamba</h2><p>Do not install bioinformatics tools system-wide. Use isolated environments so different projects can use different versions, and so you can export the exact environment with your results.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Install Miniforge (conda + mamba, community channels, no licensing issues)
+wget https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
+bash Miniforge3-Linux-x86_64.sh -b -p $HOME/miniforge3
+$HOME/miniforge3/bin/conda init bash &amp;&amp; source ~/.bashrc
+
+# Configure channels once, in this exact order
+conda config --add channels defaults
+conda config --add channels bioconda
+conda config --add channels conda-forge
+conda config --set channel_priority strict</code></pre></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># One environment per workflow type
+mamba create -n ngs-qc     -y fastqc multiqc fastp trimmomatic trim-galore cutadapt seqkit sra-tools
+mamba create -n ngs-dna    -y bwa bwa-mem2 samtools bcftools gatk4 picard bedtools vcftools mosdepth
+mamba create -n ngs-rna    -y hisat2 star salmon subread stringtie samtools multiqc
+mamba create -n ngs-atac   -y bowtie2 macs3 deeptools samtools bedtools homer
+mamba create -n ngs-meta   -y kraken2 bracken metaphlan megahit spades quast
+mamba create -n ngs-long   -y minimap2 flye medaka nanoplot samtools sniffles
+
+conda activate ngs-dna
+bwa 2&gt;&amp;1 | head -3</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Program: bwa (alignment via Burrows-Wheeler transformation)
+Version: 0.7.17-r1188
+Contact: Heng Li &lt;lh3@sanger.ac.uk&gt;</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p><b>Reproducibility.</b> After a project works, freeze it:<br><code>conda env export --no-builds &gt; envs/ngs-dna.yml</code><br>and recreate anywhere with <code>mamba env create -f envs/ngs-dna.yml</code>. Even better, use containers: <code>docker pull quay.io/biocontainers/bwa:0.7.17--hed695b0_7</code> or Singularity/Apptainer on HPC.</p></div></div><h2 id="4-5-r-and-python-for-downstream-analysis">4.5 R and Python for downstream analysis</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># R + Bioconductor essentials
+mamba create -n ngs-r -y r-base r-tidyverse r-pheatmap r-ggrepel \
+      bioconductor-deseq2 bioconductor-edger bioconductor-limma \
+      bioconductor-clusterprofiler bioconductor-org.hs.eg.db bioconductor-tximport
+
+# Python single-cell / plotting stack
+mamba create -n ngs-py -y python=3.11 numpy pandas scipy matplotlib seaborn \
+      scanpy anndata leidenalg pysam pybedtools biopython jupyterlab</code></pre></div><h2 id="4-6-project-structure-that-scales">4.6 Project structure that scales</h2><p>Use the same skeleton for every project. Future-you, and your reviewers, will thank you.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">directory layout</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-text">project_2026_liver_rnaseq/
+|-- 00_raw/              # FASTQ, chmod 444, NEVER modified
+|   `-- md5sums.txt
+|-- 01_qc/               # FastQC, MultiQC reports
+|-- 02_trimmed/
+|-- 03_aligned/          # BAM + .bai
+|-- 04_counts/           # count matrices
+|-- 05_results/          # DE tables, figures
+|-- refs/                # symlinks to shared genome + annotation
+|-- scripts/             # numbered, ordered shell/R scripts
+|   |-- 01_qc.sh
+|   |-- 02_trim.sh
+|   |-- 03_align.sh
+|   `-- 04_deseq2.R
+|-- envs/                # exported conda environments
+|-- metadata/
+|   `-- samples.tsv      # sample_id, condition, batch, replicate, file paths
+|-- logs/
+`-- README.md            # what, why, who, when, reference build, tool versions</code></pre></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">mkdir -p project/{00_raw,01_qc,02_trimmed,03_aligned,04_counts,05_results,refs,scripts,envs,metadata,logs}
+cd project
+md5sum 00_raw/*.fastq.gz &gt; 00_raw/md5sums.txt
+chmod 444 00_raw/*.fastq.gz
+printf "sample_id\tcondition\tbatch\tfastq_1\tfastq_2\n" &gt; metadata/samples.tsv</code></pre></div><h2 id="4-7-a-robust-script-template">4.7 A robust script template</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">scripts/03_align.sh</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">#!/usr/bin/env bash
+# 03_align.sh - align all samples with BWA-MEM
+set -euo pipefail      # exit on error, undefined var, or failed pipe element
+
+REF="refs/GRCh38.fa"
+THREADS=8
+mkdir -p 03_aligned logs
+
+while IFS=$'\t' read -r sample cond batch r1 r2; do
+    [[ "$sample" == "sample_id" ]] &amp;&amp; continue          # skip header
+    echo "[$(date +%T)] Aligning $sample"
+    bwa mem -t "$THREADS" \
+        -R "@RG\tID:${sample}\tSM:${sample}\tPL:ILLUMINA\tLB:lib1" \
+        "$REF" "$r1" "$r2" 2&gt; "logs/${sample}.bwa.log" \
+      | samtools sort -@ 4 -o "03_aligned/${sample}.bam" -
+    samtools index "03_aligned/${sample}.bam"
+done &lt; metadata/samples.tsv
+
+echo "All done."</code></pre></div><div class="callout key"><div class="c-title">Key idea</div><div><p><code>set -euo pipefail</code> is the single most valuable line in any bioinformatics script. Without it a failed alignment silently produces an empty BAM and the pipeline happily continues, and you discover the problem three weeks later in your results.</p></div></div><h2 id="4-8-working-on-an-hpc-cluster">4.8 Working on an HPC cluster</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">slurm_align.sh</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">#!/bin/bash
+#SBATCH --job-name=bwa_align
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=32G
+#SBATCH --time=12:00:00
+#SBATCH --array=1-24%6            # 24 samples, max 6 running at once
+#SBATCH --output=logs/%x_%A_%a.out
+
+source ~/miniforge3/etc/profile.d/conda.sh
+conda activate ngs-dna
+
+SAMPLE=$(sed -n "${SLURM_ARRAY_TASK_ID}p" metadata/sample_list.txt)
+bwa mem -t 16 refs/GRCh38.fa fastq/${SAMPLE}_R1.fq.gz fastq/${SAMPLE}_R2.fq.gz \
+  | samtools sort -@ 4 -o bam/${SAMPLE}.bam -
+samtools index bam/${SAMPLE}.bam</code></pre></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">sbatch slurm_align.sh        # submit
+squeue -u $USER              # check status
+sacct -j &lt;jobid&gt; --format=JobID,MaxRSS,Elapsed,State   # how much RAM did it really need?
+scancel &lt;jobid&gt;              # cancel</code></pre></div><h2 id="4-9-rough-resource-requirements">4.9 Rough resource requirements</h2><div class="tablewrap"><table class=""><thead><tr><th>Task</th><th>RAM</th><th>Threads</th><th>Disk per sample</th><th>Wall time (guide)</th></tr></thead><tbody><tr><td>FastQC</td><td>1 GB</td><td>1&ndash;4</td><td>small</td><td>2&ndash;5 min</td></tr><tr><td>fastp trimming (WGS)</td><td>4 GB</td><td>8</td><td>~size of input</td><td>10&ndash;30 min</td></tr><tr><td>BWA-MEM human WGS 30&times;</td><td>8&ndash;12 GB</td><td>16</td><td>~60&ndash;90 GB BAM</td><td>6&ndash;12 h</td></tr><tr><td>STAR index (human)</td><td>32&ndash;40 GB</td><td>16</td><td>~30 GB</td><td>1&ndash;2 h (once)</td></tr><tr><td>STAR align RNA-seq</td><td>32 GB</td><td>12</td><td>5&ndash;10 GB</td><td>15&ndash;40 min</td></tr><tr><td>Salmon quant</td><td>4&ndash;8 GB</td><td>8</td><td>&lt;1 GB</td><td>5&ndash;15 min</td></tr><tr><td>GATK HaplotypeCaller WGS</td><td>8&ndash;16 GB</td><td>4 (scatter by interval)</td><td>~1 GB GVCF</td><td>8&ndash;24 h</td></tr><tr><td>Cell Ranger count</td><td>64 GB</td><td>16</td><td>20&ndash;50 GB</td><td>4&ndash;12 h</td></tr><tr><td>Flye assembly (bacteria)</td><td>16&ndash;32 GB</td><td>16</td><td>few GB</td><td>1&ndash;4 h</td></tr><tr><td>SPAdes (bacteria)</td><td>32 GB+</td><td>16</td><td>few GB</td><td>1&ndash;6 h</td></tr></tbody></table></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>No server? Start with Galaxy (usegalaxy.org &mdash; free web-based NGS analysis with a GUI), Google Colab for the R/Python parts, or a small cloud VM. A modern laptop with 16 GB RAM and WSL2 handles bacterial genomes, amplicons and downstream analysis of count matrices comfortably.</p></div></div>
+    <nav class="pager"><a class="pg prev" href="formats.html"><span>&larr; Previous</span><b>3. File formats</b></a><a class="pg next" href="qc.html"><span>Next &rarr;</span><b>5. QC &amp; trimming</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

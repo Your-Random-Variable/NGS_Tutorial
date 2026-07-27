@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6. Alignment &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" class="active" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 6. Alignment</div>
+    <h1>6. Read alignment</h1><p class="lede">Mapping reads to a reference: which aligner, how indexes work, read groups, duplicate marking and BAM QC.</p><h2 id="6-1-choosing-an-aligner">6.1 Choosing an aligner</h2><div class="tablewrap"><table class=""><thead><tr><th>Aligner</th><th>Use for</th><th>Splice-aware</th><th>Notes</th></tr></thead><tbody><tr><td><b>BWA-MEM / BWA-MEM2</b></td><td>DNA short reads &ge;70 bp (WGS, WES, panels)</td><td>No</td><td>The de facto standard; MEM2 is ~2&times; faster, same output</td></tr><tr><td><b>Bowtie2</b></td><td>DNA, ChIP-seq, ATAC-seq, small genomes</td><td>No</td><td>Excellent end-to-end and local modes; standard for ATAC</td></tr><tr><td><b>HISAT2</b></td><td>RNA-seq</td><td>Yes</td><td>Fast, memory-light; good for a laptop or big cohorts</td></tr><tr><td><b>STAR</b></td><td>RNA-seq, fusion detection, single-cell</td><td>Yes</td><td>Most sensitive to junctions; needs ~32 GB RAM for human</td></tr><tr><td><b>minimap2</b></td><td>Long reads (ONT, PacBio), also spliced long reads</td><td>Optional (<code>-x splice</code>)</td><td>The universal long-read aligner</td></tr><tr><td><b>Bismark</b></td><td>Bisulfite / methylation</td><td>No</td><td>Wraps Bowtie2/HISAT2 with C&rarr;T conversion logic</td></tr><tr><td><b>Salmon / kallisto</b></td><td>RNA quantification without alignment</td><td>n/a</td><td>Selective alignment to the transcriptome; very fast</td></tr></tbody></table></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Genome vs transcriptome.</b> Aligning RNA reads with a DNA aligner is a classic beginner error: reads spanning exon&ndash;exon junctions will fail to map or be soft-clipped. Use a splice-aware aligner (STAR/HISAT2) against the genome, or a transcriptome quantifier (Salmon/kallisto).</p></div></div><h2 id="6-2-preparing-the-reference">6.2 Preparing the reference</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">mkdir -p refs &amp;&amp; cd refs
+
+# Human primary assembly (no patches, no alt contigs) from GENCODE/Ensembl
+wget ftp://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_45/GRCh38.primary_assembly.genome.fa.gz
+gunzip GRCh38.primary_assembly.genome.fa.gz
+mv GRCh38.primary_assembly.genome.fa GRCh38.fa
+
+# Indexes needed by different tools
+samtools faidx GRCh38.fa                      # .fai  - random access
+gatk CreateSequenceDictionary -R GRCh38.fa    # .dict - required by GATK/Picard
+bwa index GRCh38.fa                           # ~1 hour, ~5 GB of index files
+# or, much faster:
+bwa-mem2 index GRCh38.fa</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>[bwa_index] Pack FASTA... 22.37 sec
+[bwa_index] Construct BWT for the packed sequence...
+[BWTIncCreate] textLength=6199845082, availableWord=448041352
+[bwa_index] 2653.44 seconds elapse.
+[bwa_index] Update BWT... 18.55 sec
+[bwa_index] Pack forward-only FASTA... 15.29 sec
+[bwa_index] Construct SA from BWT and Occ... 1198.31 sec</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>Build the index <b>once</b> and share it (symlink into each project). Never rebuild per sample. Keep the FASTA, .fai, .dict and aligner index together in one directory, and record the exact source URL and release number in your README.</p></div></div><h2 id="6-3-aligning-with-bwa-mem">6.3 Aligning with BWA-MEM</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">SAMPLE=sample1
+bwa mem -t 16 \
+  -R "@RG\tID:${SAMPLE}\tSM:${SAMPLE}\tPL:ILLUMINA\tLB:lib1\tPU:HKNVTDRXX.1.${SAMPLE}" \
+  refs/GRCh38.fa \
+  02_trimmed/${SAMPLE}_R1.fq.gz 02_trimmed/${SAMPLE}_R2.fq.gz \
+  2&gt; logs/${SAMPLE}.bwa.log \
+| samtools sort -@ 4 -m 2G -o 03_aligned/${SAMPLE}.sorted.bam -
+
+samtools index 03_aligned/${SAMPLE}.sorted.bam</code></pre></div><h3 id="read-groups-mdash-do-not-skip-this">Read groups &mdash; do not skip this</h3><p>The <code>@RG</code> line tags every read with its sample and library. GATK and most multi-sample tools <b>refuse to run</b> without it, and it is how you merge lanes safely.</p><dl class="kv"><dt>ID</dt><dd>Unique read group identifier (often flowcell.lane).</dd><dt>SM</dt><dd>Sample name &mdash; this is what appears as the column name in your VCF.</dd><dt>PL</dt><dd>Platform: ILLUMINA, ONT, PACBIO, MGI.</dd><dt>LB</dt><dd>Library &mdash; used by duplicate marking to know which reads could be PCR duplicates of each other.</dd><dt>PU</dt><dd>Platform unit: flowcell.lane.barcode &mdash; the finest unit for base recalibration.</dd></dl><h3 id="useful-bwa-mem-flags">Useful BWA-MEM flags</h3><dl class="kv"><dt>-t 16</dt><dd>Threads.</dd><dt>-M</dt><dd>Mark shorter split hits as secondary (needed by some older Picard versions).</dd><dt>-K 100000000</dt><dd>Fixed chunk size &mdash; makes output deterministic regardless of thread count.</dd><dt>-Y</dt><dd>Use soft clipping for supplementary alignments (helps SV callers).</dd><dt>-p</dt><dd>Input is interleaved paired FASTQ.</dd></dl><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>[M::bwa_idx_load_from_disk] read 3171 ALT contigs
+[M::process] read 1600000 sequences (240000000 bp)...
+[M::mem_pestat] analyzing insert size distribution for orientation FR...
+[M::mem_pestat] (25, 50, 75) percentile: (178, 214, 262)
+[M::mem_pestat] low and high boundaries for proper pairs: (10, 430)
+[M::mem_process_seqs] Processed 1600000 reads in 412.331 CPU sec, 26.442 real sec
+[main] Real time: 4821.663 sec; CPU: 71204.882 sec</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>The <code>mem_pestat</code> lines are free QC: they tell you the observed insert size distribution. If the median is far from what your TapeStation said, something is wrong with the library or the trimming.</p></div></div><h2 id="6-4-other-aligners-same-shape">6.4 Other aligners, same shape</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Bowtie2 (ATAC/ChIP): allow long fragments, no discordant/mixed junk
+bowtie2 -x refs/GRCh38 -1 R1.fq.gz -2 R2.fq.gz \
+  --very-sensitive -X 2000 --no-mixed --no-discordant -p 16 \
+  --rg-id S1 --rg SM:S1 --rg PL:ILLUMINA \
+  2&gt; logs/S1.bt2.log | samtools sort -@4 -o S1.bam -
+
+# HISAT2 (RNA), reverse-stranded library
+hisat2 -x refs/grch38_index -1 R1.fq.gz -2 R2.fq.gz \
+  --rna-strandness RF --dta -p 16 --summary-file logs/S1.hisat2.txt \
+  | samtools sort -@4 -o S1.rna.bam -
+
+# STAR (RNA), two-pass, coordinate-sorted BAM + gene counts in one go
+STAR --genomeDir refs/star_index --readFilesIn R1.fq.gz R2.fq.gz \
+  --readFilesCommand zcat --runThreadN 16 --twopassMode Basic \
+  --outSAMtype BAM SortedByCoordinate --quantMode GeneCounts \
+  --outFileNamePrefix 03_aligned/S1.
+
+# minimap2 (long reads)
+minimap2 -ax map-ont -t 16 refs/GRCh38.fa reads.fq.gz | samtools sort -@4 -o ont.bam -
+minimap2 -ax map-hifi -t 16 refs/GRCh38.fa hifi.fq.gz | samtools sort -@4 -o hifi.bam -</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>24881354 reads; of these:
+  24881354 (100.00%) were paired; of these:
+    412883 (1.66%) aligned concordantly 0 times
+    19882117 (79.91%) aligned concordantly exactly 1 time
+    4586354 (18.43%) aligned concordantly &gt;1 times
+98.72% overall alignment rate</code></pre></div><h2 id="6-5-post-alignment-processing">6.5 Post-alignment processing</h2><figure class="flow" data-flow data-total="6"><figcaption><span class="fig-tag">Workflow</span>From raw BAM to analysis-ready BAM<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="from-raw-bam-to-analysis-ready-bam-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>Sort by coordinate</b><span class="fmeta">samtools sort</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="from-raw-bam-to-analysis-ready-bam-0-d"><div class="fdetail-in"><p>Coordinate sorting is required by nearly every downstream tool and by indexing. Pipe alignment straight into sorting to avoid writing a huge intermediate SAM.</p><div class="fd-cmd">bwa mem -t 16 ref.fa R1.fq.gz R2.fq.gz | samtools sort -@4 -o s.bam -</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="from-raw-bam-to-analysis-ready-bam-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Merge lanes/runs (if any)</b><span class="fmeta">samtools merge, keeping distinct @RG per lane</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="from-raw-bam-to-analysis-ready-bam-1-d"><div class="fdetail-in"><p>If a sample was split across lanes or flow cells, merge now &mdash; but keep a distinct @RG per lane so duplicate marking and base recalibration can model each unit separately.</p><div class="fd-cmd">samtools merge -@8 merged.bam lane1.bam lane2.bam</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="from-raw-bam-to-analysis-ready-bam-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Mark duplicates</b><span class="fmeta">gatk MarkDuplicates or samtools markdup</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="from-raw-bam-to-analysis-ready-bam-2-d"><div class="fdetail-in"><p>Flags reads that are PCR or optical copies of the same original molecule. Mark, do not remove: callers skip them automatically and you keep the option to re-evaluate.</p><div class="fd-cmd">gatk MarkDuplicates -I in.bam -O md.bam -M dup.txt --CREATE_INDEX true</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="from-raw-bam-to-analysis-ready-bam-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>(DNA/GATK) Base quality score recalibration</b><span class="fmeta">gatk BaseRecalibrator + ApplyBQSR using known-sites VCFs</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="from-raw-bam-to-analysis-ready-bam-3-d"><div class="fdetail-in"><p>Builds an empirical error model from mismatches at non-variant sites and corrects systematic bias in the reported qualities. Needs a trustworthy known-sites VCF, so it is often skipped for non-model organisms.</p><div class="fd-cmd">gatk BaseRecalibrator -I md.bam -R ref.fa --known-sites dbsnp.vcf.gz -O recal.table
+gatk ApplyBQSR -I md.bam -R ref.fa --bqsr-recal-file recal.table -O final.bam</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="from-raw-bam-to-analysis-ready-bam-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>Index</b><span class="fmeta">samtools index &rarr; .bai</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="from-raw-bam-to-analysis-ready-bam-4-d"><div class="fdetail-in"><p>The .bai index enables random access, which is what lets IGV and region-restricted tools work without reading the whole file.</p><div class="fd-cmd">samtools index final.bam</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="from-raw-bam-to-analysis-ready-bam-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>QC the BAM</b><span class="fmeta">flagstat, stats, mosdepth, qualimap, CollectInsertSizeMetrics</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="from-raw-bam-to-analysis-ready-bam-5-d"><div class="fdetail-in"><p>Confirm the alignment succeeded before spending hours on analysis: mapping rate &gt;95%, properly paired &gt;90%, duplicates &lt;20%, and coverage where you expect it.</p><div class="fd-cmd">samtools flagstat final.bam
+mosdepth --by 1000 -t 4 qc/sample final.bam</div></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 6</span><button type="button" data-freset>Reset</button></div></figure><h3 id="marking-duplicates">Marking duplicates</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># GATK/Picard - the standard for DNA variant calling
+gatk MarkDuplicates \
+  -I 03_aligned/sample1.sorted.bam \
+  -O 03_aligned/sample1.markdup.bam \
+  -M 01_qc/sample1.dupmetrics.txt \
+  --CREATE_INDEX true \
+  --VALIDATION_STRINGENCY LENIENT
+
+# samtools alternative (faster, needs name-sort -&gt; fixmate -&gt; coord-sort)
+samtools sort -n -@ 8 -o /tmp/name.bam 03_aligned/sample1.sorted.bam
+samtools fixmate -m -@ 8 /tmp/name.bam /tmp/fix.bam
+samtools sort -@ 8 -o /tmp/pos.bam /tmp/fix.bam
+samtools markdup -@ 8 -s /tmp/pos.bam 03_aligned/sample1.markdup.bam
+samtools index 03_aligned/sample1.markdup.bam</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>## METRICS CLASS  picard.sam.DuplicationMetrics
+LIBRARY  UNPAIRED_READS_EXAMINED  READ_PAIRS_EXAMINED  UNMAPPED_READS  UNPAIRED_READ_DUPLICATES  READ_PAIR_DUPLICATES  READ_PAIR_OPTICAL_DUPLICATES  PERCENT_DUPLICATION  ESTIMATED_LIBRARY_SIZE
+lib1     65071                    24701059             211507          8812                      1531244               102883                        0.062147             198442183</code></pre></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Mark, do not remove.</b> Duplicates are flagged with FLAG bit 1024, and callers ignore them automatically. Keeping them means you can always re-evaluate. <b>Never</b> deduplicate amplicon/panel data by position (every read starts at the same primer site) &mdash; use UMIs instead. <b>Do not</b> deduplicate standard bulk RNA-seq at all.</p></div></div><h3 id="base-quality-score-recalibration-bqsr">Base quality score recalibration (BQSR)</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">gatk BaseRecalibrator \
+  -I 03_aligned/sample1.markdup.bam -R refs/GRCh38.fa \
+  --known-sites refs/dbsnp_155.hg38.vcf.gz \
+  --known-sites refs/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz \
+  -O 03_aligned/sample1.recal.table
+
+gatk ApplyBQSR \
+  -I 03_aligned/sample1.markdup.bam -R refs/GRCh38.fa \
+  --bqsr-recal-file 03_aligned/sample1.recal.table \
+  -O 03_aligned/sample1.analysisready.bam</code></pre></div><p>BQSR builds an empirical error model from mismatches at sites that are <i>not</i> known variants, and corrects systematic biases in the reported qualities. It needs a good known-sites VCF, so for non-model organisms it is often skipped (or bootstrapped from a first round of high-confidence calls).</p><h2 id="6-6-bam-quality-control">6.6 BAM quality control</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">samtools flagstat 03_aligned/sample1.markdup.bam &gt; 01_qc/sample1.flagstat.txt
+samtools stats    03_aligned/sample1.markdup.bam &gt; 01_qc/sample1.stats.txt
+samtools idxstats 03_aligned/sample1.markdup.bam | head
+
+# Fast, accurate coverage (much faster than bedtools/GATK for this)
+mosdepth --by 1000 --threads 4 01_qc/sample1 03_aligned/sample1.markdup.bam
+
+# Exome/panel: coverage restricted to the capture targets
+mosdepth --by targets.bed --thresholds 1,10,20,30,50 01_qc/sample1_target sample1.markdup.bam
+
+# Insert size distribution
+gatk CollectInsertSizeMetrics -I sample1.markdup.bam \
+  -O 01_qc/sample1.insert.txt -H 01_qc/sample1.insert.pdf
+
+# Everything in one report
+qualimap bamqc -bam sample1.markdup.bam -outdir 01_qc/qualimap_sample1 --java-mem-size=8G
+multiqc 01_qc -o 01_qc -n alignment_multiqc</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>chr1    248956422       4021883 12
+chr2    242193529       4113092 9
+chr3    198295559       3390118 7
+
+&gt;&gt;&gt; mosdepth summary (sample1.mosdepth.summary.txt)
+chrom   length      bases        mean    min  max
+chr1    248956422   7461234511   29.97   0    4821
+chr2    242193529   7284119023   30.08   0    3910
+total   3088269832  92531884420  29.96   0    9214
+
+&gt;&gt;&gt; region coverage thresholds (targets)
+chrom   1X      10X     20X     30X     50X
+total   0.9991  0.9942  0.9781  0.9203  0.6114</code></pre></div><figure class="sfig" style="max-width:680px"><div class="sfig-img"><img src="assets/fig/coverage_profile.svg" alt="Read depth along a chromosome. The mean is far less informative than the uniformity: deletions drop coverage, duplications raise it, and repetitive regions produce sharp dropouts where reads cannot be placed uniquely." loading="lazy"></div><figcaption><b>Figure 1.</b> Read depth along a chromosome. The mean is far less informative than the uniformity: deletions drop coverage, duplications raise it, and repetitive regions produce sharp dropouts where reads cannot be placed uniquely.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><h3 id="metrics-that-matter-and-their-targets">Metrics that matter, and their targets</h3><div class="tablewrap"><table class=""><thead><tr><th>Metric</th><th>Target (human WGS)</th><th>Interpretation if off</th></tr></thead><tbody><tr><td>Overall mapping rate</td><td>&gt;95%</td><td>Low = wrong reference, contamination, or under-trimmed adapters</td></tr><tr><td>Properly paired</td><td>&gt;90%</td><td>Low = library/insert problems, chimeras, or a rearranged genome</td></tr><tr><td>Duplicate rate</td><td>&lt;15&ndash;20%</td><td>High = low input DNA, too many PCR cycles</td></tr><tr><td>Mean depth</td><td>As designed (e.g. 30&times;)</td><td>Check the <i>uniformity</i>, not just the mean</td></tr><tr><td>% target &ge;20&times; (exome)</td><td>&gt;90%</td><td>Low = poor capture efficiency or insufficient depth</td></tr><tr><td>MAPQ0 fraction</td><td>&lt;5&ndash;10%</td><td>High = repetitive regions, or a reference with alt contigs handled incorrectly</td></tr><tr><td>Insert size</td><td>Unimodal, ~150&ndash;400 bp</td><td>Bimodal = adapter dimer or mixed libraries</td></tr><tr><td>Error rate (samtools stats)</td><td>&lt;0.5%</td><td>High = poor chemistry or wrong species</td></tr></tbody></table></div><h2 id="6-7-visual-inspection-with-igv">6.7 Visual inspection with IGV</h2><p>You must be able to look at alignments. Load <code>sample.bam</code> + <code>.bai</code> and the reference into IGV (free desktop app, or igv.org/app in a browser).</p><ul class="bullets"><li><b>Grey reads</b> = normal; coloured bases = mismatches to the reference.</li><li><b>Half-height / white reads</b> = MAPQ 0 (multi-mapping) &mdash; distrust variants supported only by these.</li><li><b>Coloured read outlines</b> = anomalous insert size or orientation &rarr; possible structural variant.</li><li><b>Soft-clip display</b> (right-click &rarr; Show soft-clipped bases) reveals breakpoints.</li><li><b>Strand bias</b>: a variant seen only on forward-strand reads is usually an artefact.</li><li><b>Group by / colour by</b> read group, sample or haplotype to compare tumour vs normal directly.</li></ul><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Make a tiny BAM slice you can download and open on your laptop
+samtools view -b sample1.markdup.bam chr7:140,730,000-140,760,000 &gt; tp53_region.bam
+samtools index tp53_region.bam
+
+# Batch-generate IGV screenshots for a list of variants
+cat &gt; igv_batch.txt &lt;&lt;'EOF'
+new
+genome hg38
+load sample1.markdup.bam
+snapshotDirectory ./igv_snaps
+goto chr7:140753336
+sort base
+snapshot BRAF_V600E.png
+exit
+EOF
+igv.sh -b igv_batch.txt</code></pre></div>
+    <nav class="pager"><a class="pg prev" href="qc.html"><span>&larr; Previous</span><b>5. QC &amp; trimming</b></a><a class="pg next" href="variants.html"><span>Next &rarr;</span><b>7. DNA variant calling</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

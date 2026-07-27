@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13. Metagenomics &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" class="active" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 13. Metagenomics</div>
+    <h1>13. Metagenomics &amp; microbiome</h1><p class="lede">16S amplicon and shotgun metagenomics: who is there, what are they doing, and how to compare communities.</p><h2 id="13-1-two-very-different-approaches">13.1 Two very different approaches</h2><div class="tablewrap"><table class=""><thead><tr><th></th><th>16S/ITS amplicon</th><th>Shotgun metagenomics</th></tr></thead><tbody><tr><td>What is sequenced</td><td>One marker gene (16S rRNA for bacteria, ITS for fungi)</td><td>All DNA in the sample</td></tr><tr><td>Resolution</td><td>Genus, sometimes species</td><td>Species/strain, plus genes</td></tr><tr><td>Function</td><td>Only predicted (PICRUSt2)</td><td>Directly measured</td></tr><tr><td>Host DNA</td><td>Excluded by primers</td><td>Can dominate (&gt;90% in tissue) &mdash; must be removed</td></tr><tr><td>Cost per sample</td><td>Low (~$20&ndash;50)</td><td>High (~$100&ndash;500)</td></tr><tr><td>Depth needed</td><td>20&ndash;50 k reads</td><td>5&ndash;20 Gbp</td></tr><tr><td>Viruses/plasmids</td><td>Invisible</td><td>Detectable</td></tr><tr><td>Best for</td><td>Large cohorts, community structure screening</td><td>Mechanism, strain tracking, novel genomes</td></tr></tbody></table></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Controls are non-negotiable in microbiome work.</b> Include a negative extraction control (kit reagents carry their own bacteria &mdash; the 'kitome') and a mock community of known composition. Low-biomass samples (skin, lung, tissue, blood) are especially vulnerable to contamination, and many published low-biomass results are contamination.</p></div></div><h2 id="13-2-16s-amplicon-analysis-qiime-2-dada2">13.2 16S amplicon analysis (QIIME 2 / DADA2)</h2><figure class="flow" data-flow data-total="8"><figcaption><span class="fig-tag">Workflow</span>16S workflow with ASVs<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="16s-workflow-with-asvs-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>Demultiplexed FASTQ per sample</b><span class="fmeta">know which primer pair / region (V3-V4, V4, V1-V3)</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="16s-workflow-with-asvs-0-d"><div class="fdetail-in"><p>Know your primer pair and hypervariable region (V4, V3&ndash;V4, V1&ndash;V3) &mdash; it determines truncation lengths, expected amplicon size and taxonomic resolution.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="16s-workflow-with-asvs-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Remove primers</b><span class="fmeta">cutadapt &mdash; leaving primers in corrupts ASV inference</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="16s-workflow-with-asvs-1-d"><div class="fdetail-in"><p>Primers must be removed before denoising. Leaving them in creates systematic errors that DADA2 interprets as real biological variants.</p><div class="fd-cmd">qiime cutadapt trim-paired --i-demultiplexed-sequences demux.qza \
+  --p-front-f CCTACGGGNGGCWGCAG --p-front-r GACTACHVGGGTATCTAATCC \
+  --o-trimmed-sequences trimmed.qza</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="16s-workflow-with-asvs-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Quality profile inspection</b><span class="fmeta">decide truncation lengths from the plots</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="16s-workflow-with-asvs-2-d"><div class="fdetail-in"><p>The key manual decision: truncate where quality falls, but leave at least 20 bp of overlap plus the biological amplicon length or your pairs will fail to merge.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="16s-workflow-with-asvs-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>DADA2 denoising</b><span class="fmeta">error model &rarr; exact amplicon sequence variants (ASVs), not 97% OTUs</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="16s-workflow-with-asvs-3-d"><div class="fdetail-in"><p>DADA2 learns a run-specific error model and resolves exact sequences (ASVs) rather than clustering at 97% identity. ASVs are reproducible across studies; OTUs are not.</p><div class="fd-cmd">qiime dada2 denoise-paired --i-demultiplexed-seqs trimmed.qza \
+  --p-trunc-len-f 270 --p-trunc-len-r 220 --p-n-threads 16 \
+  --o-table table.qza --o-representative-sequences rep-seqs.qza</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="16s-workflow-with-asvs-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>Merge pairs + remove chimeras</b><span class="fmeta">chimeras are PCR artefacts, typically 5-20% of reads</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="16s-workflow-with-asvs-4-d"><div class="fdetail-in"><p>Chimeras are PCR artefacts joining two parents and typically account for 5&ndash;20% of reads. Removing them is essential or you will report organisms that do not exist.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="16s-workflow-with-asvs-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>Assign taxonomy</b><span class="fmeta">SILVA / GTDB / Greengenes2 classifier</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="16s-workflow-with-asvs-5-d"><div class="fdetail-in"><p>A naive Bayes classifier trained on SILVA, GTDB or Greengenes2. 16S generally resolves to genus; species-level claims from short 16S regions are usually overreach.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="16s-workflow-with-asvs-6-d" data-step="6"><span class="fnum"><span>7</span></span><span class="fbody"><b>Build phylogeny</b><span class="fmeta">for UniFrac distances</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="16s-workflow-with-asvs-6-d"><div class="fdetail-in"><p>Needed for UniFrac distances, which weight community differences by evolutionary relatedness rather than treating all taxa as equally distinct.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="16s-workflow-with-asvs-7-d" data-step="7"><span class="fnum"><span>8</span></span><span class="fbody"><b>Diversity + statistics</b><span class="fmeta">alpha, beta, differential abundance</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="16s-workflow-with-asvs-7-d"><div class="fdetail-in"><p>Alpha diversity within samples, beta diversity between them, PERMANOVA for group effects, and compositionality-aware differential abundance (ANCOM-BC2, ALDEx2).</p></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 8</span><button type="button" data-freset>Reset</button></div></figure><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># --- QIIME 2 ---
+qiime tools import --type 'SampleData[PairedEndSequencesWithQuality]' \
+  --input-path manifest.tsv --output-path demux.qza \
+  --input-format PairedEndFastqManifestPhred33V2
+
+qiime cutadapt trim-paired --i-demultiplexed-sequences demux.qza \
+  --p-front-f CCTACGGGNGGCWGCAG --p-front-r GACTACHVGGGTATCTAATCC \
+  --o-trimmed-sequences trimmed.qza
+
+qiime demux summarize --i-data trimmed.qza --o-visualization qual.qzv   # LOOK at this
+
+qiime dada2 denoise-paired --i-demultiplexed-seqs trimmed.qza \
+  --p-trunc-len-f 270 --p-trunc-len-r 220 \
+  --p-trim-left-f 0 --p-trim-left-r 0 --p-n-threads 16 \
+  --o-table table.qza --o-representative-sequences rep-seqs.qza \
+  --o-denoising-stats stats.qza
+
+qiime feature-classifier classify-sklearn \
+  --i-classifier silva-138-99-nb-classifier.qza \
+  --i-reads rep-seqs.qza --o-classification taxonomy.qza
+
+qiime taxa barplot --i-table table.qza --i-taxonomy taxonomy.qza \
+  --m-metadata-file metadata.tsv --o-visualization taxa-bar.qzv
+
+qiime diversity core-metrics-phylogenetic --i-phylogeny rooted-tree.qza \
+  --i-table table.qza --p-sampling-depth 10000 \
+  --m-metadata-file metadata.tsv --output-dir core-metrics/</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>DADA2 denoising stats
+sample-id  input   filtered  denoised  merged  non-chimeric  %retained
+S01        48211   41204     40882     36114   33201         68.9%
+S02        52104   45881     45402     41208   38914         74.7%
+S03        39112   33204     32881     28104   26012         66.5%</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p><b>Truncation length is the key DADA2 decision.</b> Truncate where quality drops, but you must leave enough overlap for the pairs to merge (&ge;20 bp plus the biological length). For V3-V4 (~460 bp) with 2&times;300 reads, 270/220 works. If your merged percentage collapses, your truncation was too aggressive.</p></div></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r"># --- Or pure R with DADA2 ---
+library(dada2)
+fnFs &lt;- sort(list.files("raw", pattern="_R1.fastq.gz", full.names=TRUE))
+fnRs &lt;- sort(list.files("raw", pattern="_R2.fastq.gz", full.names=TRUE))
+plotQualityProfile(fnFs[1:2])
+
+filtFs &lt;- file.path("filtered", basename(fnFs)); filtRs &lt;- file.path("filtered", basename(fnRs))
+out &lt;- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(270,220),
+                     maxN=0, maxEE=c(2,2), truncQ=2, rm.phix=TRUE, multithread=16)
+
+errF &lt;- learnErrors(filtFs, multithread=16); errR &lt;- learnErrors(filtRs, multithread=16)
+dadaFs &lt;- dada(filtFs, err=errF, multithread=16); dadaRs &lt;- dada(filtRs, err=errR, multithread=16)
+mergers &lt;- mergePairs(dadaFs, filtFs, dadaRs, filtRs)
+seqtab  &lt;- makeSequenceTable(mergers)
+seqtab.nochim &lt;- removeBimeraDenovo(seqtab, method="consensus", multithread=16)
+taxa &lt;- assignTaxonomy(seqtab.nochim, "silva_nr99_v138.1_train_set.fa.gz", multithread=16)
+cat("ASVs:", ncol(seqtab.nochim), " Reads kept:", sum(seqtab.nochim)/sum(seqtab), "\n")</code></pre></div><h2 id="13-3-shotgun-metagenomics">13.3 Shotgun metagenomics</h2><figure class="flow" data-flow data-total="7"><figcaption><span class="fig-tag">Workflow</span>Shotgun workflow<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="shotgun-workflow-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>QC + trim</b><span class="fmeta">fastp</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="shotgun-workflow-0-d"><div class="fdetail-in"><p>Standard adapter and quality trimming, with a minimum length of ~50 bp so reads remain taxonomically informative.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="shotgun-workflow-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Remove host reads</b><span class="fmeta">map to human/mouse genome, keep the unmapped &mdash; also an ethics requirement</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="shotgun-workflow-1-d"><div class="fdetail-in"><p>Host DNA can exceed 90% in tissue or saliva samples. Removing it saves compute and is usually an ethical and data-sharing requirement for human studies.</p><div class="fd-cmd">bowtie2 -x GRCh38 -1 R1.fq.gz -2 R2.fq.gz -p 16 --very-sensitive \
+  | samtools view -b -f 12 -F 256 - | samtools fastq -1 c1.fq.gz -2 c2.fq.gz -</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="shotgun-workflow-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Taxonomic profiling</b><span class="fmeta">Kraken2+Bracken (k-mer, fast) or MetaPhlAn (marker gene, precise)</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="shotgun-workflow-2-d"><div class="fdetail-in"><p>Kraken2 is k-mer based: fast and sensitive, but needs Bracken to re-estimate abundances and a confidence threshold to control false positives. MetaPhlAn uses marker genes: more precise, limited to its database.</p><div class="fd-cmd">kraken2 --db k2_standard --paired c1.fq.gz c2.fq.gz --threads 16 \
+  --report k.report --confidence 0.1
+bracken -d k2_standard -i k.report -o out.species -r 150 -l S</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="shotgun-workflow-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>Functional profiling</b><span class="fmeta">HUMAnN 3 &rarr; gene families, pathways</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="shotgun-workflow-3-d"><div class="fdetail-in"><p>HUMAnN maps reads to gene families and pathways, giving measured rather than predicted function &mdash; the main advantage of shotgun over 16S.</p><div class="fd-cmd">humann --input c1.fq.gz --output humann/S1 --threads 16</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="shotgun-workflow-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>(Optional) Assembly</b><span class="fmeta">MEGAHIT / metaSPAdes &rarr; contigs</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="shotgun-workflow-4-d"><div class="fdetail-in"><p>Assembly recovers genes and genomes absent from reference databases. MEGAHIT is memory-efficient; metaSPAdes generally produces better contigs at higher cost.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="shotgun-workflow-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>(Optional) Binning</b><span class="fmeta">MetaBAT2 / CONCOCT &rarr; MAGs; check with CheckM2</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="shotgun-workflow-5-d"><div class="fdetail-in"><p>Binning groups contigs into putative genomes using coverage and composition. Always assess bins with CheckM2: a high-quality MAG is &gt;90% complete with &lt;5% contamination.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="shotgun-workflow-6-d" data-step="6"><span class="fnum"><span>7</span></span><span class="fbody"><b>Statistics</b><span class="fmeta">diversity, differential abundance, correlation with metadata</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="shotgun-workflow-6-d"><div class="fdetail-in"><p>Diversity metrics, PERMANOVA, and compositionality-aware differential abundance. Include negative controls &mdash; the reagent 'kitome' contaminates low-biomass samples.</p></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 7</span><button type="button" data-freset>Reset</button></div></figure><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># 1. Trim
+fastp -i raw/S1_R1.fq.gz -I raw/S1_R2.fq.gz -o t/S1_R1.fq.gz -O t/S1_R2.fq.gz \
+      --detect_adapter_for_pe -l 50 -w 8 -h qc/S1.html
+
+# 2. Remove host reads
+bowtie2 -x refs/GRCh38 -1 t/S1_R1.fq.gz -2 t/S1_R2.fq.gz -p 16 --very-sensitive \
+  | samtools view -b -f 12 -F 256 - \
+  | samtools sort -n -@4 - \
+  | samtools fastq -1 clean/S1_R1.fq.gz -2 clean/S1_R2.fq.gz -
+# -f 12 = read unmapped AND mate unmapped  -&gt;  keeps the non-host pairs
+
+# 3. Taxonomic profiling with Kraken2 + Bracken
+kraken2 --db /db/k2_standard --paired clean/S1_R1.fq.gz clean/S1_R2.fq.gz \
+  --threads 16 --report kraken/S1.report --output /dev/null --confidence 0.1
+bracken -d /db/k2_standard -i kraken/S1.report -o bracken/S1.species -r 150 -l S -t 10
+
+# 4. MetaPhlAn (marker-based; better precision, no false positives from k-mer noise)
+metaphlan clean/S1_R1.fq.gz,clean/S1_R2.fq.gz --input_type fastq \
+  --bowtie2out S1.bt2.bz2 --nproc 16 -o metaphlan/S1_profile.txt
+merge_metaphlan_tables.py metaphlan/*_profile.txt &gt; merged_abundance.txt
+
+# 5. Functional profiling
+humann --input clean/S1_R1.fq.gz --output humann/S1 --threads 16 \
+       --taxonomic-profile metaphlan/S1_profile.txt
+humann_renorm_table --input humann/S1/S1_pathabundance.tsv --units cpm \
+       --output humann/S1_pathabundance_cpm.tsv</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>&gt;&gt;&gt; bracken/S1.species (top rows)
+name                            taxonomy_id  taxonomy_lvl  kraken_assigned_reads  added_reads  new_est_reads  fraction_total_reads
+Bacteroides vulgatus                  821    S             1204882                412009       1616891        0.18412
+Faecalibacterium prausnitzii          853    S              988104                301882       1289986        0.14688
+Escherichia coli                      562    S              412009                102884        514893        0.05864
+Prevotella copri              165179          S              288104                 88201        376305        0.04285
+
+&gt;&gt;&gt; humann pathway abundance (CPM)
+# Pathway                                                          S1
+UNMAPPED                                                      112044.2
+PWY-7219: adenosine ribonucleotides de novo biosynthesis        4821.4
+PWY-6737: starch degradation V                                  3914.8
+PWY-5100: pyruvate fermentation to acetate and lactate II        3204.1</code></pre></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Kraken2 vs MetaPhlAn.</b> Kraken2 classifies every read against a huge k-mer database &mdash; sensitive but prone to false positives at low abundance (always run Bracken afterwards to re-estimate abundances, and use <code>--confidence</code>). MetaPhlAn uses clade-specific marker genes &mdash; fewer false positives, but it only sees organisms in its database. Reporting a species at 0.01% abundance from Kraken alone is a classic error.</p></div></div><h2 id="13-4-assembly-and-mags">13.4 Assembly and MAGs</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Assemble
+megahit -1 clean/S1_R1.fq.gz -2 clean/S1_R2.fq.gz -o assembly/S1 -t 16 --min-contig-len 1000
+# or: metaspades.py -1 ... -2 ... -o assembly/S1 -t 16 -m 250
+
+# Map reads back to get per-contig coverage (needed for binning)
+bwa index assembly/S1/final.contigs.fa
+bwa mem -t 16 assembly/S1/final.contigs.fa clean/S1_R1.fq.gz clean/S1_R2.fq.gz \
+  | samtools sort -@4 -o bins/S1.bam - &amp;&amp; samtools index bins/S1.bam
+
+# Bin contigs into metagenome-assembled genomes
+jgi_summarize_bam_contig_depths --outputDepth bins/depth.txt bins/S1.bam
+metabat2 -i assembly/S1/final.contigs.fa -a bins/depth.txt -o bins/bin -t 16 -m 1500
+
+# Assess bin quality and assign taxonomy
+checkm2 predict --threads 16 --input bins/ --output-directory checkm2_out -x fa
+gtdbtk classify_wf --genome_dir bins/ --out_dir gtdbtk_out --cpus 16 -x fa</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Name     Completeness  Contamination  Genome_Size  GC_Content  Total_Coding_Sequences
+bin.1        98.42          0.81        4128841       0.42            3914
+bin.2        94.11          2.42        2884102       0.51            2712
+bin.3        62.08          8.14        1204881       0.38            1188</code></pre></div><p>MIMAG standards: a <b>high-quality MAG</b> is &gt;90% complete with &lt;5% contamination; <b>medium-quality</b> is &ge;50% complete with &lt;10% contamination. bin.3 above is only medium quality.</p><figure class="sfig" style="max-width:700px"><div class="sfig-img"><img src="assets/fig/microbiome.svg" alt="Two standard microbiome views: stacked relative abundance per sample, and an ordination of between-sample dissimilarity. PERMANOVA tests whether groups separate; R&sup2; values are typically small because individual variation dominates." loading="lazy"></div><figcaption><b>Figure 1.</b> Two standard microbiome views: stacked relative abundance per sample, and an ordination of between-sample dissimilarity. PERMANOVA tests whether groups separate; R&sup2; values are typically small because individual variation dominates.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><h2 id="13-5-diversity-and-statistics">13.5 Diversity and statistics</h2><dl class="kv"><dt>Alpha diversity</dt><dd>Diversity <i>within</i> a sample. Observed richness, Shannon (richness + evenness), Simpson, Faith's PD (phylogenetic).</dd><dt>Beta diversity</dt><dd>Dissimilarity <i>between</i> samples. Bray&ndash;Curtis (abundance), Jaccard (presence), UniFrac (phylogeny-aware).</dd><dt>Rarefaction</dt><dd>Subsampling all samples to equal depth. Standard but debated &mdash; it discards data.</dd><dt>Compositionality</dt><dd>Microbiome data are proportions: if one taxon rises, all others must appear to fall. Use CLR transforms (ALDEx2, ANCOM-BC) rather than naive tests.</dd></dl><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r">library(phyloseq); library(vegan); library(ggplot2)
+
+ps &lt;- phyloseq(otu_table(seqtab.nochim, taxa_are_rows = FALSE),
+               sample_data(metadata), tax_table(taxa))
+
+## Filter and inspect
+ps &lt;- prune_taxa(taxa_sums(ps) &gt; 10, ps)
+ps_rel &lt;- transform_sample_counts(ps, function(x) x / sum(x))
+
+## Alpha diversity
+plot_richness(ps, x = "group", measures = c("Observed","Shannon","Simpson")) +
+  geom_boxplot(alpha = 0.4) + theme_bw()
+alpha &lt;- estimate_richness(ps, measures = "Shannon")
+wilcox.test(alpha$Shannon ~ sample_data(ps)$group)
+
+## Beta diversity + PERMANOVA
+ord &lt;- ordinate(ps_rel, method = "PCoA", distance = "bray")
+plot_ordination(ps_rel, ord, color = "group") + stat_ellipse() + theme_bw()
+
+bc &lt;- phyloseq::distance(ps_rel, "bray")
+adonis2(bc ~ group + age + sex, data = data.frame(sample_data(ps)), permutations = 999)
+
+## Differential abundance, compositionality-aware
+library(ANCOMBC)
+res &lt;- ancombc2(data = ps, fix_formula = "group", p_adj_method = "BH",
+                group = "group", struc_zero = TRUE)</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Permutation test for adonis under reduced model
+adonis2(formula = bc ~ group + age + sex, data = meta, permutations = 999)
+          Df SumOfSqs      R2      F Pr(&gt;F)
+group      1   1.8412 0.08214 5.2841  0.001 ***
+age        1   0.4211 0.01879 1.2088  0.214
+sex        1   0.2884 0.01287 0.8277  0.612
+Residual  57  19.8814 0.88620
+Total     60  22.4321 1.00000</code></pre></div><p>Read that as: group explains 8.2% of the variance in community composition and is highly significant (p = 0.001); age and sex do not contribute significantly. R&sup2; values in microbiome studies are usually small &mdash; individual variation dominates.</p><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Do not use standard DESeq2 defaults on microbiome counts without thought.</b> Microbiome data are sparse and compositional. Prefer ANCOM-BC2, ALDEx2, LinDA or MaAsLin2, and report effect sizes, not just p-values. And always check whether your 'signal' is driven by two samples.</p></div></div>
+    <nav class="pager"><a class="pg prev" href="methylation.html"><span>&larr; Previous</span><b>12. Methylation</b></a><a class="pg next" href="longread.html"><span>Next &rarr;</span><b>14. Long reads</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

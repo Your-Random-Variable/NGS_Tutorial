@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" class="active" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / Cheat sheet</div>
+    <h1>Command cheat sheet</h1><p class="lede">One page you can print. Every command here appears with full context in the chapters.</p><h2 id="getting-data">Getting data</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">prefetch SRR1553607 &amp;&amp; fasterq-dump SRR1553607 --split-files -e 8
+fastq-dump --split-files -X 100000 --gzip SRR1553607     # small test slice
+wget ftp://ftp.ensembl.org/pub/release-111/fasta/homo_sapiens/dna/*.dna.primary_assembly.fa.gz
+md5sum -c md5sums.txt</code></pre></div><h2 id="inspecting-files">Inspecting files</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">zcat r.fq.gz | head -8                       # peek at FASTQ
+echo $(( $(zcat r.fq.gz | wc -l) / 4 ))      # count reads
+seqkit stats *.fq.gz                          # read stats table
+samtools view aln.bam chr1:1000-2000 | head  # peek at a BAM region
+samtools view -H aln.bam                      # BAM header
+bcftools view -h var.vcf.gz                   # VCF header
+less -S big.gtf                               # page without wrapping
+awk '{s+=$3-$2} END{print s}' regions.bed     # total bp in a BED</code></pre></div><h2 id="qc-and-trimming">QC and trimming</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">fastqc -t 8 -o qc/ *.fastq.gz
+multiqc . -o qc/
+fastp -i R1.fq.gz -I R2.fq.gz -o t1.fq.gz -O t2.fq.gz \
+      --detect_adapter_for_pe -q 20 -l 36 --trim_poly_g -w 8 -h qc/s.html -j qc/s.json
+
+# Trimmomatic PE - 4 outputs; steps run in the order written
+trimmomatic PE -threads 8 -phred33 \
+  R1.fq.gz R2.fq.gz \
+  R1.paired.fq.gz R1.unpaired.fq.gz R2.paired.fq.gz R2.unpaired.fq.gz \
+  ILLUMINACLIP:TruSeq3-PE-2.fa:2:30:10:2:True \
+  LEADING:3 TRAILING:3 SLIDINGWINDOW:4:20 MINLEN:36
+
+# Trimmomatic SE
+trimmomatic SE -threads 8 in.fq.gz out.fq.gz \
+  ILLUMINACLIP:TruSeq3-SE.fa:2:30:10 LEADING:3 TRAILING:3 SLIDINGWINDOW:4:20 MINLEN:36
+
+# Where conda keeps the adapter FASTAs
+ls $CONDA_PREFIX/share/trimmomatic*/adapters/
+
+trim_galore --paired --fastqc -o trim/ R1.fq.gz R2.fq.gz
+cutadapt -a AGATCGGAAGAGC -A AGATCGGAAGAGC -q 20 -m 36 -o o1.fq.gz -p o2.fq.gz R1.fq.gz R2.fq.gz</code></pre></div><h2 id="reference-indexing">Reference indexing</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">samtools faidx genome.fa
+gatk CreateSequenceDictionary -R genome.fa
+bwa index genome.fa                    # or: bwa-mem2 index genome.fa
+bowtie2-build genome.fa genome
+hisat2-build genome.fa genome
+STAR --runMode genomeGenerate --genomeDir star_idx --genomeFastaFiles genome.fa \
+     --sjdbGTFfile anno.gtf --sjdbOverhang 149 --runThreadN 16
+salmon index -t gentrome.fa.gz -d decoys.txt -i salmon_idx -k 31 -p 16</code></pre></div><h2 id="alignment">Alignment</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">bwa mem -t 16 -R '@RG\tID:s1\tSM:s1\tPL:ILLUMINA' ref.fa r1.fq.gz r2.fq.gz | samtools sort -o s1.bam -
+bowtie2 -x ref -1 r1.fq.gz -2 r2.fq.gz --very-sensitive -X 2000 -p 16 | samtools sort -o s1.bam -
+hisat2 -x ref -1 r1.fq.gz -2 r2.fq.gz --rna-strandness RF -p 16 | samtools sort -o rna.bam -
+STAR --genomeDir star_idx --readFilesIn r1.fq.gz r2.fq.gz --readFilesCommand zcat \
+     --outSAMtype BAM SortedByCoordinate --quantMode GeneCounts --runThreadN 16
+minimap2 -ax map-ont -t 16 ref.fa ont.fq.gz | samtools sort -o ont.bam -</code></pre></div><h2 id="samtools">samtools</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">samtools sort -@ 8 -o out.bam in.bam
+samtools index out.bam
+samtools view -b -q 30 -F 1804 -f 2 in.bam &gt; filt.bam
+samtools flagstat in.bam
+samtools stats in.bam | grep ^SN
+samtools idxstats in.bam
+samtools depth -r chr1:1-1000 in.bam
+samtools coverage in.bam
+samtools merge merged.bam a.bam b.bam
+samtools fastq -1 o1.fq.gz -2 o2.fq.gz -0 /dev/null -s /dev/null -n in.bam
+samtools view -T ref.fa -C -o out.cram in.bam
+samtools flags 99</code></pre></div><h2 id="duplicates-and-recalibration">Duplicates and recalibration</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">gatk MarkDuplicates -I in.bam -O md.bam -M dup.txt --CREATE_INDEX true
+samtools markdup -@ 8 pos.bam md.bam
+gatk BaseRecalibrator -I md.bam -R ref.fa --known-sites dbsnp.vcf.gz -O recal.table
+gatk ApplyBQSR -I md.bam -R ref.fa --bqsr-recal-file recal.table -O final.bam</code></pre></div><h2 id="variant-calling">Variant calling</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">gatk HaplotypeCaller -R ref.fa -I in.bam -O s.g.vcf.gz -ERC GVCF
+gatk GenotypeGVCFs -R ref.fa -V gendb://db -O cohort.vcf.gz
+gatk Mutect2 -R ref.fa -I t.bam -I n.bam -normal N -O som.vcf.gz
+bcftools mpileup -Ou -f ref.fa in.bam | bcftools call -mv -Oz -o calls.vcf.gz
+freebayes -f ref.fa in.bam &gt; calls.vcf
+run_clair3.sh --bam_fn=ont.bam --ref_fn=ref.fa --platform=ont --model_path=M --output=out</code></pre></div><h2 id="bcftools">bcftools</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">bgzip -c in.vcf &gt; in.vcf.gz &amp;&amp; tabix -p vcf in.vcf.gz
+bcftools norm -f ref.fa -m -both in.vcf.gz -Oz -o norm.vcf.gz
+bcftools view -f PASS -v snps -i 'INFO/DP&gt;20' in.vcf.gz -Oz -o out.vcf.gz
+bcftools filter -s LOWQ -e 'QUAL&lt;30 || DP&lt;10' in.vcf.gz -Oz -o f.vcf.gz
+bcftools query -f '%CHROM\t%POS\t%REF\t%ALT[\t%GT\t%AD]\n' in.vcf.gz
+bcftools stats in.vcf.gz | grep ^SN
+bcftools merge a.vcf.gz b.vcf.gz -Oz -o merged.vcf.gz
+bcftools isec -p out_dir a.vcf.gz b.vcf.gz
+bcftools concat chr*.vcf.gz -Oz -o all.vcf.gz</code></pre></div><h2 id="bedtools">bedtools</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">bedtools intersect -a a.bed -b b.bed -wa -wb
+bedtools intersect -a a.bed -b b.bed -v            # NOT overlapping
+bedtools merge -i sorted.bed -d 100
+bedtools subtract -a a.bed -b b.bed
+bedtools closest -a a.bed -b b.bed -d
+bedtools slop -i a.bed -g genome.txt -b 2000
+bedtools getfasta -fi ref.fa -bed a.bed -fo out.fa
+bedtools genomecov -ibam in.bam -bg &gt; cov.bedgraph
+bedtools bamtobed -i in.bam &gt; out.bed
+sort -k1,1 -k2,2n in.bed &gt; sorted.bed               # required by many subcommands</code></pre></div><h2 id="rna-seq">RNA-seq</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">salmon quant -i idx -l A -1 r1.fq.gz -2 r2.fq.gz --validateMappings --gcBias -p 8 -o out
+kallisto quant -i idx -o out -b 100 r1.fq.gz r2.fq.gz
+featureCounts -T 8 -p --countReadPairs -a anno.gtf -t exon -g gene_id -s 2 -o counts.txt *.bam
+htseq-count -f bam -r pos -s reverse -i gene_id in.bam anno.gtf &gt; counts.txt
+stringtie in.bam -G anno.gtf -o out.gtf -p 8</code></pre></div><h2 id="peaks-and-signal">Peaks and signal</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">macs3 callpeak -t chip.bam -c input.bam -f BAMPE -g hs -n name -q 0.05 --outdir peaks/
+macs3 callpeak -t atac.bam -f BAMPE -g hs -n atac --nomodel --shift -75 --extsize 150 -q 0.01
+macs3 callpeak -t k27me3.bam -c input.bam -f BAMPE -g hs -n broad --broad --broad-cutoff 0.1
+bamCoverage -b in.bam -o out.bw --binSize 10 --normalizeUsing RPGC --effectiveGenomeSize 2913022398 -p 16
+bamCompare -b1 chip.bam -b2 input.bam -o log2.bw --operation log2 -p 16
+computeMatrix reference-point -S a.bw -R tss.bed --referencePoint TSS -a 2000 -b 2000 -o m.gz
+plotHeatmap -m m.gz -out heatmap.png
+idr --samples r1.narrowPeak r2.narrowPeak --input-file-type narrowPeak -o idr.txt</code></pre></div><h2 id="long-reads-assembly-metagenomics">Long reads, assembly, metagenomics</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">NanoPlot --fastq reads.fq.gz -o qc/ --threads 8
+filtlong --min_length 1000 --keep_percent 90 in.fq.gz | gzip &gt; filt.fq.gz
+flye --nano-hq reads.fq.gz --out-dir asm --threads 16
+hifiasm -o out -t 32 hifi.fq.gz
+spades.py -1 r1.fq.gz -2 r2.fq.gz -o asm --isolate -t 16
+unicycler -1 r1.fq.gz -2 r2.fq.gz -l ont.fq.gz -o asm -t 16
+medaka_consensus -i reads.fq.gz -d asm.fa -o polished -t 16
+quast.py asm.fa -o quast_out
+busco -i asm.fa -l bacteria_odb10 -m genome -o busco -c 16
+sniffles --input ont.bam --vcf sv.vcf.gz --reference ref.fa
+kraken2 --db DB --paired r1.fq.gz r2.fq.gz --report k.report --threads 16
+bracken -d DB -i k.report -o out.species -r 150 -l S
+metaphlan r1.fq.gz --input_type fastq --nproc 16 -o profile.txt</code></pre></div><h2 id="handy-one-liners">Handy one-liners</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Reads per chromosome
+samtools idxstats in.bam | awk '{print $1,$3}'
+# Mean read length in a FASTQ
+zcat r.fq.gz | awk 'NR%4==2{s+=length($0);n++} END{print s/n}'
+# GC content of a FASTA
+awk '/^&gt;/{next}{gc+=gsub(/[GCgc]/,"");t+=length($0)} END{printf "%.2f%%\n",100*gc/t}' g.fa
+# Variants per chromosome
+zcat v.vcf.gz | grep -v ^# | cut -f1 | sort | uniq -c
+# Strip 'chr' prefix from a GTF
+sed 's/^chr//' in.gtf &gt; out.gtf
+# Run 4 samples in parallel
+cat samples.txt | xargs -P 4 -I{} sh -c 'fastqc {}_R1.fq.gz -o qc/'
+# Watch a job's memory on SLURM
+sacct -j JOBID --format=JobID,MaxRSS,Elapsed,State</code></pre></div>
+    <nav class="pager"><a class="pg prev" href="projects.html"><span>&larr; Previous</span><b>19. Practice projects</b></a><a class="pg next" href="glossary.html"><span>Next &rarr;</span><b>Glossary</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

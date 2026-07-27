@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11. ChIP / ATAC &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" class="active" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 11. ChIP / ATAC</div>
+    <h1>11. ChIP-seq, ATAC-seq &amp; CUT&amp;RUN</h1><p class="lede">Finding where proteins bind and where chromatin is open: peak calling, controls, signal tracks and motifs.</p><h2 id="11-1-the-assays-compared">11.1 The assays compared</h2><div class="tablewrap"><table class=""><thead><tr><th>Assay</th><th>Measures</th><th>Input cells</th><th>Control needed</th><th>Signal shape</th></tr></thead><tbody><tr><td><b>ChIP-seq (TF)</b></td><td>Where a transcription factor binds</td><td>10&ndash;20 M</td><td>Input chromatin or IgG</td><td>Sharp peaks (~200&ndash;500 bp)</td></tr><tr><td><b>ChIP-seq (histone)</b></td><td>Histone modification distribution</td><td>10&ndash;20 M</td><td>Input</td><td>Sharp (H3K4me3, H3K27ac) or broad (H3K27me3, H3K9me3, H3K36me3)</td></tr><tr><td><b>ATAC-seq</b></td><td>Open/accessible chromatin</td><td>500&ndash;50,000</td><td>None strictly; a genomic DNA control helps</td><td>Sharp peaks at regulatory elements</td></tr><tr><td><b>CUT&amp;RUN</b></td><td>Protein-DNA binding, targeted nuclease</td><td>100&ndash;500,000</td><td>IgG control</td><td>Very sharp, very low background</td></tr><tr><td><b>CUT&amp;Tag</b></td><td>Same, with Tn5 tagmentation</td><td>as few as 60</td><td>IgG</td><td>Sharp, low depth needed (3&ndash;8 M reads)</td></tr><tr><td><b>DNase-seq / MNase-seq</b></td><td>Accessibility / nucleosome positions</td><td>millions</td><td>Naked DNA</td><td>Footprints / nucleosome arrays</td></tr></tbody></table></div><div class="callout key"><div class="c-title">Key idea</div><div><p><b>The control is not optional for ChIP-seq.</b> Chromatin fragmentation is not uniform: open chromatin shears more, and some regions pile up reads regardless of the antibody. Without an input control you will call hundreds of false peaks at these 'hyper-ChIPable' regions.</p></div></div><figure class="sfig"><div class="sfig-img"><img src="assets/fig/chip_input.svg" alt="Chromatin does not fragment uniformly, so some regions accumulate reads regardless of the antibody. Comparing ChIP against a matched input control is what separates true binding sites from these hyper-ChIPable artefacts." loading="lazy"></div><figcaption><b>Figure 1.</b> Chromatin does not fragment uniformly, so some regions accumulate reads regardless of the antibody. Comparing ChIP against a matched input control is what separates true binding sites from these hyper-ChIPable artefacts.<span class="fig-note">Schematic.</span></figcaption></figure><h2 id="11-2-the-pipeline">11.2 The pipeline</h2><figure class="flow" data-flow data-total="8"><figcaption><span class="fig-tag">Workflow</span>ChIP/ATAC analysis workflow<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="chip-atac-analysis-workflow-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>QC + trim</b><span class="fmeta">fastp; Nextera adapters for ATAC/CUT&amp;Tag</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="chip-atac-analysis-workflow-0-d"><div class="fdetail-in"><p>ATAC and CUT&amp;Tag use Tn5, so the adapters are Nextera, not TruSeq. Auto-detection in fastp handles this, but check the report.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="chip-atac-analysis-workflow-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Align</b><span class="fmeta">Bowtie2 end-to-end, -X 2000 for ATAC</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="chip-atac-analysis-workflow-1-d"><div class="fdetail-in"><p>Bowtie2 end-to-end with a raised maximum fragment length so real long fragments are not discarded as discordant.</p><div class="fd-cmd">bowtie2 -x ref -1 R1.fq.gz -2 R2.fq.gz --very-sensitive -X 2000 \
+  --no-mixed --no-discordant -p 16 | samtools sort -o raw.bam -</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="chip-atac-analysis-workflow-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Filter</b><span class="fmeta">remove duplicates, mitochondrial reads, low MAPQ, blacklist regions</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="chip-atac-analysis-workflow-2-d"><div class="fdetail-in"><p>The filtering here determines your peak quality. Remove duplicates, mitochondrial reads (which can be 30&ndash;50% of an ATAC library), MAPQ&lt;30, and ENCODE blacklist regions that generate artefact signal in every experiment.</p><div class="fd-cmd">samtools view -b -q 30 -F 1804 -f 2 md.bam > filt.bam
+bedtools intersect -v -abam filt.bam -b blacklist.bed > final.bam</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="chip-atac-analysis-workflow-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>(ATAC) Tn5 shift</b><span class="fmeta">+4 on the plus strand, -5 on the minus strand</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="chip-atac-analysis-workflow-3-d"><div class="fdetail-in"><p>Tn5 inserts two adapters 9 bp apart, so cut sites are offset by +4/&minus;5. Correct this for footprinting and base-resolution work.</p><div class="fd-cmd">alignmentSieve --bam final.bam --ATACshift -o shifted.bam -p 8</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="chip-atac-analysis-workflow-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>QC metrics</b><span class="fmeta">FRiP, TSS enrichment, fragment size distribution, cross-correlation</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="chip-atac-analysis-workflow-4-d"><div class="fdetail-in"><p>TSS enrichment is the single best ATAC quality metric (aim &gt;7). The fragment size histogram should show a nucleosome ladder; FRiP measures signal-to-noise.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="chip-atac-analysis-workflow-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>Peak calling</b><span class="fmeta">MACS3 narrow or broad, with control</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="chip-atac-analysis-workflow-5-d"><div class="fdetail-in"><p>Sharp marks and TFs use narrow mode with an input control; H3K27me3/H3K9me3 need broad mode. ATAC uses <code>--nomodel --shift -75 --extsize 150</code> to model cut sites rather than fragments.</p><div class="fd-cmd">macs3 callpeak -t chip.bam -c input.bam -f BAMPE -g hs -n TF -q 0.05
+macs3 callpeak -t atac.bam -f BAMPE -g hs -n ATAC --nomodel --shift -75 --extsize 150</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="chip-atac-analysis-workflow-6-d" data-step="6"><span class="fnum"><span>7</span></span><span class="fbody"><b>Signal tracks</b><span class="fmeta">bamCoverage &rarr; bigWig, CPM/RPGC normalised</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="chip-atac-analysis-workflow-6-d"><div class="fdetail-in"><p>Normalised bigWigs let you compare samples in a browser. RPGC (1&times; genome coverage) is the most comparable normalisation across libraries of different depth.</p><div class="fd-cmd">bamCoverage -b final.bam -o out.bw --binSize 10 --normalizeUsing RPGC \
+  --effectiveGenomeSize 2913022398 -p 16</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="chip-atac-analysis-workflow-7-d" data-step="7"><span class="fnum"><span>8</span></span><span class="fbody"><b>Downstream</b><span class="fmeta">annotation, differential binding, motifs, heatmaps</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="chip-atac-analysis-workflow-7-d"><div class="fdetail-in"><p>Annotate peaks relative to genes, find enriched motifs (a TF ChIP must recover its own motif), and test differential binding with DESeq2 on a consensus peak set.</p></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 8</span><button type="button" data-freset>Reset</button></div></figure><div class="callout tip"><div class="c-title">Pro tip</div><div><p>If your pipeline uses Trimmomatic rather than fastp, remember to point ILLUMINACLIP at the <b>Nextera</b> adapter file, not TruSeq &mdash; ATAC-seq and CUT&amp;Tag libraries are made with Tn5:<br><code>ILLUMINACLIP:NexteraPE-PE.fa:2:30:10:2:True</code></p></div></div><h2 id="11-3-alignment-and-filtering">11.3 Alignment and filtering</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">SAMPLE=H3K27ac_rep1
+bowtie2 -x refs/GRCh38 -1 trim/${SAMPLE}_R1.fq.gz -2 trim/${SAMPLE}_R2.fq.gz \
+  --very-sensitive -X 2000 --no-mixed --no-discordant -p 16 \
+  2&gt; logs/${SAMPLE}.bt2.log \
+| samtools sort -@ 4 -o bam/${SAMPLE}.raw.bam -
+samtools index bam/${SAMPLE}.raw.bam
+
+# Mark and remove duplicates
+gatk MarkDuplicates -I bam/${SAMPLE}.raw.bam -O bam/${SAMPLE}.md.bam \
+  -M qc/${SAMPLE}.dup.txt --REMOVE_DUPLICATES true
+samtools index bam/${SAMPLE}.md.bam
+
+# Remove chrM, unplaced contigs, low MAPQ, non-primary alignments
+samtools view -b -q 30 -F 1804 -f 2 bam/${SAMPLE}.md.bam \
+  $(seq 1 22 | sed 's/^/chr/') chrX chrY \
+  &gt; bam/${SAMPLE}.filt.bam
+samtools index bam/${SAMPLE}.filt.bam
+
+# Remove ENCODE blacklist regions (essential - these produce artefact peaks everywhere)
+bedtools intersect -v -abam bam/${SAMPLE}.filt.bam -b refs/hg38-blacklist.v2.bed \
+  &gt; bam/${SAMPLE}.final.bam
+samtools index bam/${SAMPLE}.final.bam
+
+# How much was mitochondrial? (ATAC often loses 20-50% here)
+samtools idxstats bam/${SAMPLE}.md.bam | awk '{t+=$3} $1=="chrM"{m=$3} END{printf "chrM: %.1f%%\n", 100*m/t}'</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>-F 1804 removes: unmapped, mate unmapped, not primary, failed QC, duplicate
+chrM: 31.4%</code></pre></div><h3 id="the-atac-tn5-shift">The ATAC Tn5 shift</h3><p>Tn5 inserts two adapters 9 bp apart, so the true cut site is offset. Correct it before footprinting or base-resolution work (peak calling is fairly insensitive to it).</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">alignmentSieve --bam bam/ATAC.final.bam --ATACshift \
+  --numberOfProcessors 8 -o bam/ATAC.shifted.bam
+samtools sort -@4 -o bam/ATAC.shifted.sorted.bam bam/ATAC.shifted.bam
+samtools index bam/ATAC.shifted.sorted.bam</code></pre></div><h2 id="11-4-assay-specific-qc">11.4 Assay-specific QC</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Fragment size distribution - the ATAC fingerprint
+deeptools bamPEFragmentSize -b bam/ATAC.final.bam \
+  --histogram qc/ATAC_fragsize.png --maxFragmentLength 1000 -T "ATAC fragment sizes"
+
+# TSS enrichment - the best single ATAC quality metric
+computeMatrix reference-point -S bw/ATAC.bw -R refs/tss.bed \
+  --referencePoint TSS -a 2000 -b 2000 --skipZeros -o mat_tss.gz -p 8
+plotHeatmap -m mat_tss.gz -out qc/ATAC_tss_heatmap.png --colorMap Blues
+plotProfile -m mat_tss.gz -out qc/ATAC_tss_profile.png
+
+# Cross-correlation (ChIP): NSC and RSC quality scores
+Rscript run_spp.R -c=bam/ChIP.final.bam -i=bam/Input.final.bam -savp -out=qc/ChIP_spp.txt
+
+# Replicate correlation
+multiBigwigSummary bins -b bw/*.bw -o qc/summary.npz -p 8
+plotCorrelation -in qc/summary.npz --corMethod spearman --whatToPlot heatmap \
+  --plotNumbers -o qc/replicate_correlation.png</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Fragment size distribution (healthy ATAC):
+  ~50-100 bp   nucleosome-free  &lt;-- strong peak, this is your signal
+  ~180-250 bp  mononucleosome   &lt;-- clear second peak
+  ~350-450 bp  dinucleosome     &lt;-- visible third peak
+  Clear ~10.5 bp periodicity within peaks (DNA helical pitch)</code></pre></div><figure class="sfig" style="max-width:600px"><div class="sfig-img"><img src="assets/fig/atac_fragments.svg" alt="The ATAC-seq fragment size histogram is an instant pass/fail check. A successful experiment shows a large nucleosome-free peak below ~100 bp followed by a decaying nucleosome ladder at roughly 200 bp intervals." loading="lazy"></div><figcaption><b>Figure 2.</b> The ATAC-seq fragment size histogram is an instant pass/fail check. A successful experiment shows a large nucleosome-free peak below ~100 bp followed by a decaying nucleosome ladder at roughly 200 bp intervals.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><div class="tablewrap"><table class=""><thead><tr><th>Metric</th><th>Good</th><th>Meaning</th></tr></thead><tbody><tr><td>FRiP (fraction of reads in peaks)</td><td>&gt;0.3 ATAC, &gt;0.01&ndash;0.05 TF ChIP, &gt;0.2 CUT&amp;RUN</td><td>Signal-to-noise</td></tr><tr><td>TSS enrichment score</td><td>&gt;7 (ENCODE ideal &gt;10) for ATAC</td><td>The strongest ATAC quality indicator</td></tr><tr><td>NSC / RSC (ChIP)</td><td>NSC &gt;1.05, RSC &gt;0.8</td><td>Cross-correlation-based enrichment</td></tr><tr><td>chrM fraction (ATAC)</td><td>&lt;20% (Omni-ATAC gets &lt;5%)</td><td>Mitochondrial contamination wastes reads</td></tr><tr><td>Duplicate rate</td><td>&lt;30%</td><td>Library complexity</td></tr><tr><td>Fragment periodicity</td><td>Visible nucleosome ladder</td><td>Successful transposition</td></tr><tr><td>Replicate Spearman</td><td>&gt;0.8 on peak signal</td><td>Reproducibility</td></tr></tbody></table></div><figure class="sfig" style="max-width:560px"><div class="sfig-img"><img src="assets/fig/tss_enrichment.svg" alt="TSS enrichment is the single most useful ATAC quality metric. Accessible chromatin concentrates sharply at transcription start sites; a flat profile means the transposition or the nuclei preparation failed." loading="lazy"></div><figcaption><b>Figure 3.</b> TSS enrichment is the single most useful ATAC quality metric. Accessible chromatin concentrates sharply at transcription start sites; a flat profile means the transposition or the nuclei preparation failed.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><h2 id="11-5-peak-calling-with-macs3">11.5 Peak calling with MACS3</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># --- Sharp peaks: TF ChIP-seq with input control ---
+macs3 callpeak \
+  -t bam/CTCF_ChIP.final.bam \
+  -c bam/Input.final.bam \
+  -f BAMPE -g hs \
+  -n CTCF --outdir peaks/ \
+  -q 0.05 --keep-dup all
+
+# --- Broad marks: H3K27me3, H3K9me3, H3K36me3 ---
+macs3 callpeak -t bam/H3K27me3.final.bam -c bam/Input.final.bam \
+  -f BAMPE -g hs -n H3K27me3 --outdir peaks/ \
+  --broad --broad-cutoff 0.1
+
+# --- ATAC-seq (no control; model the cut sites, not fragments) ---
+macs3 callpeak -t bam/ATAC.shifted.sorted.bam \
+  -f BAMPE -g hs -n ATAC --outdir peaks/ \
+  -q 0.01 --nomodel --shift -75 --extsize 150 --keep-dup all
+
+wc -l peaks/*.narrowPeak
+head -3 peaks/CTCF_peaks.narrowPeak</code></pre></div><details class="acc"><summary>Flag meanings</summary><div class="acc-body"><dl class="kv"><dt>-t / -c</dt><dd>Treatment and control BAM.</dd><dt>-f BAMPE</dt><dd>Use the real fragment from paired ends (better than modelling).</dd><dt>-g hs</dt><dd>Effective genome size: hs=2.7e9, mm=1.87e9, ce=9e7, dm=1.2e8, or a number.</dd><dt>-q 0.05</dt><dd>FDR cutoff.</dd><dt>--broad</dt><dd>Merge nearby enriched regions into broad domains; produces .broadPeak + .gappedPeak.</dd><dt>--nomodel --shift -75 --extsize 150</dt><dd>Skip fragment modelling and centre a 150 bp window on each cut site &mdash; the classic ATAC setting.</dd><dt>--keep-dup all</dt><dd>Use if you already removed duplicates yourself (otherwise MACS removes them again).</dd></dl></div></details><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>   42817 peaks/ATAC_peaks.narrowPeak
+   38104 peaks/CTCF_peaks.narrowPeak
+   12488 peaks/H3K27me3_peaks.broadPeak
+
+chr1  778329  779102  CTCF_peak_1  412  .  12.41883  45.21004  41.20114  388
+chr1  827441  828015  CTCF_peak_2  289  .   9.88210  32.14092  28.90112  301
+chr1  904118  904890  CTCF_peak_3  671  .  18.20411  71.88203  67.41029  402</code></pre></div><div class="tablewrap"><table class=""><thead><tr><th>narrowPeak column</th><th>Content</th></tr></thead><tbody><tr><td>1&ndash;3</td><td>chrom, start, end</td></tr><tr><td>4</td><td>peak name</td></tr><tr><td>5</td><td>integer score (int(-10*log10 qvalue))</td></tr><tr><td>6</td><td>strand (.)</td></tr><tr><td>7</td><td>fold enrichment over control</td></tr><tr><td>8</td><td>-log10(p-value)</td></tr><tr><td>9</td><td>-log10(q-value)</td></tr><tr><td>10</td><td>summit position, relative to peak start (narrowPeak only)</td></tr></tbody></table></div><h3 id="reproducible-peaks-idr">Reproducible peaks: IDR</h3><p>A single replicate's peak list contains noise. The ENCODE standard is <b>IDR</b> (Irreproducible Discovery Rate), which keeps peaks that are consistently ranked across replicates.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Call peaks per replicate with a relaxed threshold first
+macs3 callpeak -t rep1.bam -c input.bam -f BAMPE -g hs -n rep1 -p 1e-3 --outdir idr/
+macs3 callpeak -t rep2.bam -c input.bam -f BAMPE -g hs -n rep2 -p 1e-3 --outdir idr/
+
+sort -k8,8nr idr/rep1_peaks.narrowPeak &gt; idr/rep1.sorted
+sort -k8,8nr idr/rep2_peaks.narrowPeak &gt; idr/rep2.sorted
+
+idr --samples idr/rep1.sorted idr/rep2.sorted \
+    --input-file-type narrowPeak --rank p.value \
+    --output-file idr/CTCF_idr.txt --plot --log-output-file idr/CTCF_idr.log
+
+# Keep peaks with IDR &lt; 0.05  (column 5 &gt;= 540 in the scaled score)
+awk '$5 &gt;= 540' idr/CTCF_idr.txt | wc -l</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Initial parameter values: [0.10 1.00 0.20 0.50]
+Number of reported peaks - 31204/38104 (81.9%)
+31204</code></pre></div><h2 id="11-6-signal-tracks-and-visualisation">11.6 Signal tracks and visualisation</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Normalised bigWig for genome browsers
+bamCoverage -b bam/ATAC.final.bam -o bw/ATAC.bw \
+  --binSize 10 --normalizeUsing RPGC --effectiveGenomeSize 2913022398 \
+  --extendReads --ignoreForNormalization chrX chrM -p 16
+
+# ChIP vs input ratio track
+bamCompare -b1 bam/ChIP.final.bam -b2 bam/Input.final.bam -o bw/ChIP_log2ratio.bw \
+  --operation log2 --binSize 20 --normalizeUsing CPM -p 16
+
+# Heatmap over peak regions
+computeMatrix reference-point -S bw/H3K27ac.bw bw/H3K4me3.bw bw/ATAC.bw \
+  -R peaks/ATAC_peaks.narrowPeak --referencePoint center \
+  -a 3000 -b 3000 --skipZeros -o matrix_peaks.gz -p 16
+plotHeatmap -m matrix_peaks.gz -out figs/peak_heatmap.png \
+  --colorMap Reds Blues Greens --sortUsing mean \
+  --samplesLabel "H3K27ac" "H3K4me3" "ATAC" --heatmapHeight 12</code></pre></div><dl class="kv"><dt>RPKM / CPM</dt><dd>Simple depth normalisation.</dd><dt>RPGC (1&times; coverage)</dt><dd>Scales so mean genome coverage is 1&times; &mdash; best for comparing samples.</dd><dt>BPM</dt><dd>Like TPM, for bins.</dd><dt>--extendReads</dt><dd>Extend single-end reads to the fragment length; automatic for paired-end.</dd></dl><h2 id="11-7-peak-annotation-and-motifs">11.7 Peak annotation and motifs</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># HOMER: annotate peaks + find enriched motifs in one toolkit
+annotatePeaks.pl peaks/CTCF_peaks.narrowPeak hg38 \
+  -annStats qc/CTCF_annstats.txt &gt; peaks/CTCF_annotated.txt
+
+findMotifsGenome.pl peaks/CTCF_peaks.narrowPeak hg38 motifs/CTCF/ \
+  -size 200 -p 8 -mask
+
+# MEME-ChIP alternative
+bedtools getfasta -fi refs/GRCh38.fa -bed peaks/CTCF_summits_200bp.bed -fo peaks/CTCF.fa
+meme-chip -oc motifs/memechip -meme-nmotifs 5 -dna peaks/CTCF.fa</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Annotation      Number of peaks  Total size (bp)  Log2 Enrichment
+Promoter-TSS             6104          2.1e+07           2.412
+Intron                  15882          9.8e+08          -0.221
+Intergenic              12417          1.2e+09          -0.882
+Exon                     2841          1.1e+08           0.412
+
+HOMER Known Motif Enrichment (top 3)
+Motif        P-value     % of Targets  % of Background  Fold
+CTCF         1e-4821     68.42%         2.11%           32.4
+BORIS        1e-3914     61.20%         2.88%           21.3
+CTCFL        1e-2011     44.11%         3.02%           14.6</code></pre></div><p>A TF ChIP-seq experiment that does not recover the TF's own known motif as the top hit has probably failed &mdash; check the antibody, the control and the peak set before interpreting anything.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r"># ChIPseeker in R - annotation plots and GO of peak-associated genes
+library(ChIPseeker); library(TxDb.Hsapiens.UCSC.hg38.knownGene); library(clusterProfiler)
+txdb  &lt;- TxDb.Hsapiens.UCSC.hg38.knownGene
+peaks &lt;- readPeakFile("peaks/CTCF_peaks.narrowPeak")
+anno  &lt;- annotatePeak(peaks, tssRegion = c(-3000, 3000), TxDb = txdb, annoDb = "org.Hs.eg.db")
+plotAnnoPie(anno); plotDistToTSS(anno)
+ego &lt;- enrichGO(unique(as.data.frame(anno)$geneId), OrgDb = "org.Hs.eg.db",
+                keyType = "ENTREZID", ont = "BP")</code></pre></div><h2 id="11-8-differential-binding-accessibility">11.8 Differential binding / accessibility</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Build a consensus peak set, then count reads per peak per sample
+cat peaks/*_peaks.narrowPeak | sort -k1,1 -k2,2n | bedtools merge -i - &gt; peaks/consensus.bed
+awk 'BEGIN{OFS="\t"}{print $1,$2,$3,"peak_"NR,".","."}' peaks/consensus.bed &gt; peaks/consensus.saf.bed
+
+featureCounts -T 8 -p --countReadPairs -F SAF \
+  -a &lt;(awk 'BEGIN{OFS="\t";print "GeneID","Chr","Start","End","Strand"}
+            {print "peak_"NR,$1,$2+1,$3,"."}' peaks/consensus.bed) \
+  -o counts/peak_counts.txt bam/*.final.bam</code></pre></div><p>Then feed <code>peak_counts.txt</code> to DESeq2 exactly as in chapter 9 &mdash; peaks behave like genes. Dedicated alternatives: <code>DiffBind</code> (R, wraps DESeq2/edgeR for ChIP), <code>csaw</code> (window-based, good for broad marks), and <code>THOR</code>.</p><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Normalisation warning.</b> If your treatment globally changes chromatin (e.g. a HDAC inhibitor), standard library-size normalisation will hide it, because it assumes most regions are unchanged. Use spike-in normalisation (add a fixed amount of Drosophila chromatin) for global-change experiments.</p></div></div>
+    <nav class="pager"><a class="pg prev" href="scrnaseq.html"><span>&larr; Previous</span><b>10. Single-cell RNA-seq</b></a><a class="pg next" href="methylation.html"><span>Next &rarr;</span><b>12. Methylation</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

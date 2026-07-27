@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9. Bulk RNA-seq &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" class="active" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 9. Bulk RNA-seq</div>
+    <h1>9. Bulk RNA-seq</h1><p class="lede">From FASTQ to a defensible list of differentially expressed genes, with the statistics explained.</p><h2 id="9-1-design-decisions-before-you-sequence">9.1 Design decisions before you sequence</h2><div class="tablewrap"><table class=""><thead><tr><th>Decision</th><th>Options</th><th>Guidance</th></tr></thead><tbody><tr><td>Library type</td><td>polyA selection vs rRNA depletion (Ribo-Zero)</td><td>polyA for intact mRNA from good RNA; rRNA depletion for FFPE, degraded RNA, bacteria, or if you want lncRNA/pre-mRNA</td></tr><tr><td>Strandedness</td><td>Unstranded / stranded (dUTP, reverse)</td><td>Always choose stranded &mdash; it resolves overlapping and antisense genes for no extra cost</td></tr><tr><td>Read layout</td><td>SE50&ndash;100 vs PE75&ndash;150</td><td>SE is fine and cheaper for gene-level DE; PE for isoforms, fusions, novel transcripts</td></tr><tr><td>Depth</td><td>20&ndash;30 M reads for DE; 50&ndash;100 M for isoforms</td><td>More replicates beat more depth, almost always</td></tr><tr><td>Replicates</td><td>&ge;3 biological per group; 5&ndash;6 is comfortable</td><td>Technical replicates are unnecessary on Illumina</td></tr><tr><td>Batch</td><td>Randomise conditions across days, lanes, operators</td><td>Never process all controls on Monday and all treated on Friday</td></tr></tbody></table></div><div class="callout key"><div class="c-title">Key idea</div><div><p><b>Biological vs technical replicate.</b> Three flasks of cells split from the same culture on the same day are <i>not</i> three biological replicates &mdash; they measure pipetting noise, not biological variability. Independent cultures, animals or patients are.</p></div></div><h2 id="9-2-two-routes-alignment-based-vs-alignment-free">9.2 Two routes: alignment-based vs alignment-free</h2><figure class="flow" data-flow data-total="5"><figcaption><span class="fig-tag">Workflow</span>Route A &mdash; alignment-based (STAR/HISAT2 + featureCounts)<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="route-a-mdash-alignment-based-star-hisat2-featurecounts-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>QC + trim</b><span class="fmeta">fastp / Trim Galore</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="route-a-mdash-alignment-based-star-hisat2-featurecounts-0-d"><div class="fdetail-in"><p>Adapter and light quality trimming. Aggressive trimming measurably reduces quantification accuracy, so keep it gentle for RNA-seq.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="route-a-mdash-alignment-based-star-hisat2-featurecounts-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Align to genome</b><span class="fmeta">STAR or HISAT2, splice-aware</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="route-a-mdash-alignment-based-star-hisat2-featurecounts-1-d"><div class="fdetail-in"><p>RNA reads cross exon&ndash;exon junctions, so the aligner must be able to place one read across an intron (CIGAR N operation). STAR is the most sensitive; HISAT2 uses far less memory.</p><div class="fd-cmd">STAR --genomeDir star_idx --readFilesIn R1.fq.gz R2.fq.gz --readFilesCommand zcat \
+  --outSAMtype BAM SortedByCoordinate --quantMode GeneCounts --runThreadN 16</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="route-a-mdash-alignment-based-star-hisat2-featurecounts-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>BAM QC</b><span class="fmeta">flagstat, RSeQC, Qualimap rnaseq</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="route-a-mdash-alignment-based-star-hisat2-featurecounts-2-d"><div class="fdetail-in"><p>Check uniquely-mapped percentage (&gt;80% is healthy for human), junction counts, and duplication. RSeQC additionally infers strandedness and gene body coverage uniformity.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="route-a-mdash-alignment-based-star-hisat2-featurecounts-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>Count reads per gene</b><span class="fmeta">featureCounts or htseq-count with a GTF</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="route-a-mdash-alignment-based-star-hisat2-featurecounts-3-d"><div class="fdetail-in"><p>Assigns each read or fragment to a gene using the GTF. The strandedness flag must match your library or you will lose most of your counts.</p><div class="fd-cmd">featureCounts -T 8 -p --countReadPairs -a anno.gtf -t exon -g gene_id -s 2 -o counts.txt *.bam</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="route-a-mdash-alignment-based-star-hisat2-featurecounts-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>Differential expression</b><span class="fmeta">DESeq2 / edgeR in R</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="route-a-mdash-alignment-based-star-hisat2-featurecounts-4-d"><div class="fdetail-in"><p>Model raw counts with a negative binomial and shrink dispersions across genes. Never feed TPM or FPKM into DESeq2.</p></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 5</span><button type="button" data-freset>Reset</button></div></figure><figure class="flow" data-flow data-total="4"><figcaption><span class="fig-tag">Workflow</span>Route B &mdash; alignment-free (Salmon/kallisto)<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="route-b-mdash-alignment-free-salmon-kallisto-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>QC + trim</b><span class="fmeta">fastp</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="route-b-mdash-alignment-free-salmon-kallisto-0-d"><div class="fdetail-in"><p>Same adapter trimming as route A; nothing assay-specific.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="route-b-mdash-alignment-free-salmon-kallisto-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Quantify against the transcriptome</b><span class="fmeta">salmon quant &mdash; minutes, not hours</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="route-b-mdash-alignment-free-salmon-kallisto-1-d"><div class="fdetail-in"><p>Selective alignment against the transcriptome rather than the genome. Runs in minutes on a laptop and handles reads shared between isoforms probabilistically instead of discarding them.</p><div class="fd-cmd">salmon quant -i salmon_idx -l A -1 R1.fq.gz -2 R2.fq.gz \
+  --validateMappings --gcBias --seqBias -p 8 -o quant/S1</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="route-b-mdash-alignment-free-salmon-kallisto-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Import + summarise to gene level</b><span class="fmeta">tximport in R</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="route-b-mdash-alignment-free-salmon-kallisto-2-d"><div class="fdetail-in"><p>tximport sums transcript estimates to gene level and passes effective lengths to DESeq2 as offsets, which correctly accounts for isoform-length differences between conditions.</p><div class="fd-cmd">txi <- tximport(files, type='salmon', tx2gene=tx2gene)
+dds <- DESeqDataSetFromTximport(txi, colData=samples, design=~batch+condition)</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="route-b-mdash-alignment-free-salmon-kallisto-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>Differential expression</b><span class="fmeta">DESeq2 / edgeR</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="route-b-mdash-alignment-free-salmon-kallisto-3-d"><div class="fdetail-in"><p>Identical statistics to route A from here onward.</p></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 4</span><button type="button" data-freset>Reset</button></div></figure><p>Route B is faster, lighter and handles multi-mapping across isoforms properly, so it is the default for standard gene-level DE. Route A gives you a BAM &mdash; needed for genome browsers, novel transcript discovery, variant calling from RNA, or fusion detection. Many labs run both.</p><h2 id="9-3-route-a-star-featurecounts">9.3 Route A: STAR + featureCounts</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># --- Build the STAR index (once; needs ~32-40 GB RAM for human) ---
+STAR --runMode genomeGenerate --runThreadN 16 \
+     --genomeDir refs/star_index \
+     --genomeFastaFiles refs/GRCh38.fa \
+     --sjdbGTFfile refs/gencode.v45.annotation.gtf \
+     --sjdbOverhang 149          # = read length - 1
+
+# --- Align one sample ---
+STAR --genomeDir refs/star_index \
+     --readFilesIn 02_trimmed/S1_R1.fq.gz 02_trimmed/S1_R2.fq.gz \
+     --readFilesCommand zcat \
+     --runThreadN 16 \
+     --outSAMtype BAM SortedByCoordinate \
+     --quantMode GeneCounts \
+     --outSAMattributes NH HI AS nM NM MD \
+     --outFilterMultimapNmax 20 \
+     --outFileNamePrefix 03_aligned/S1.
+
+samtools index 03_aligned/S1.Aligned.sortedByCoord.out.bam</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>                          Number of input reads |       24102887
+                      Average input read length |       298
+                            Uniquely mapped reads number |       21894412
+                                 Uniquely mapped reads % |       90.84%
+                   Number of splices: Total |       8412339
+        Mismatch rate per base, % |       0.24%
+        % of reads mapped to multiple loci |       6.71%
+        % of reads unmapped: too short |       1.98%</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>Uniquely mapped &gt;80% is healthy for human RNA-seq. A high 'unmapped: too short' fraction usually means adapter contamination or rRNA/contaminant reads. Check the <code>Log.final.out</code> file for every sample &mdash; MultiQC collects them automatically.</p></div></div><h3 id="counting-reads-per-gene">Counting reads per gene</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">featureCounts -T 8 -p --countReadPairs \
+  -a refs/gencode.v45.annotation.gtf \
+  -t exon -g gene_id \
+  -s 2 \
+  -o 04_counts/counts.txt \
+  03_aligned/*.Aligned.sortedByCoord.out.bam</code></pre></div><details class="acc"><summary>Flag meanings</summary><div class="acc-body"><dl class="kv"><dt>-p --countReadPairs</dt><dd>Data is paired-end; count fragments not reads.</dd><dt>-t exon -g gene_id</dt><dd>Summarise exon features up to the gene_id attribute.</dd><dt>-s 0 / 1 / 2</dt><dd>Strandedness: 0 unstranded, 1 forward-stranded, 2 reverse-stranded (the usual dUTP protocol).</dd><dt>-M --fraction</dt><dd>Optionally count multi-mapping reads fractionally (usually leave off for DE).</dd><dt>-O</dt><dd>Allow a read to count for multiple overlapping features.</dd></dl></div></details><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>||    Total alignments : 21894412                                            ||
+||    Successfully assigned alignments : 18742119 (85.6%)                    ||
+||    Running time : 1.42 minutes                                            ||
+
+&gt;&gt;&gt; head -3 04_counts/counts.txt (after the comment line)
+Geneid              Chr    Start   End     Strand  Length  S1.bam  S2.bam  S3.bam
+ENSG00000223972.5   chr1   11869   14409   +       1735    3       1       0
+ENSG00000186092.7   chr1   65419   71585   +       2618    0       0       2
+ENSG00000284733.2   chr1   450703  451697  -       995     1041    988     1122</code></pre></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Assignment rate below ~70%?</b> The usual causes are: wrong strandedness (<code>-s</code>), chromosome naming mismatch between BAM and GTF, or a lot of intronic/rRNA reads. Run featureCounts with <code>-s 0</code>, <code>-s 1</code> and <code>-s 2</code> on one sample &mdash; the correct setting is obvious from the assignment rate.</p></div></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Turn the featureCounts output into a clean matrix for R
+tail -n +2 04_counts/counts.txt | cut -f1,7- \
+  | sed '1s|03_aligned/||g; 1s|.Aligned.sortedByCoord.out.bam||g' \
+  &gt; 04_counts/count_matrix.tsv
+head -3 04_counts/count_matrix.tsv</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Geneid              S1     S2     S3     S4     S5     S6
+ENSG00000223972.5   3      1      0      2      0      1
+ENSG00000186092.7   0      0      2      0      1      0
+ENSG00000284733.2   1041   988    1122   1503   1488   1571</code></pre></div><h2 id="9-4-route-b-salmon">9.4 Route B: Salmon</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># --- Build a decoy-aware index (once) ---
+grep "^&gt;" refs/GRCh38.fa | cut -d " " -f1 | sed 's/&gt;//g' &gt; refs/decoys.txt
+cat refs/gencode.v45.transcripts.fa refs/GRCh38.fa | gzip &gt; refs/gentrome.fa.gz
+salmon index -t refs/gentrome.fa.gz -d refs/decoys.txt -i refs/salmon_index -k 31 -p 16
+
+# --- Quantify each sample ---
+for s in S1 S2 S3 S4 S5 S6; do
+  salmon quant -i refs/salmon_index -l A \
+    -1 02_trimmed/${s}_R1.fq.gz -2 02_trimmed/${s}_R2.fq.gz \
+    --validateMappings --gcBias --seqBias --threads 8 \
+    -o 04_counts/salmon/${s}
+done</code></pre></div><details class="acc"><summary>Flag meanings</summary><div class="acc-body"><dl class="kv"><dt>-l A</dt><dd>Automatically infer library type/strandedness &mdash; check the inferred type in the log!</dd><dt>--validateMappings</dt><dd>Selective alignment: much more accurate than pure k-mer counting. On by default in recent versions.</dd><dt>--gcBias --seqBias</dt><dd>Correct fragment GC and random-hexamer priming bias. Cheap insurance.</dd><dt>decoy-aware index</dt><dd>Includes the whole genome as decoy so genomic reads do not get falsely assigned to transcripts.</dd></dl></div></details><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>[info] Automatically detected most likely library type as ISR
+[info] Mapping rate = 89.4127%
+
+&gt;&gt;&gt; head -3 04_counts/salmon/S1/quant.sf
+Name                 Length  EffectiveLength  TPM        NumReads
+ENST00000456328.2    1657    1408.000         0.412331   4.921
+ENST00000450305.2    632     383.000          0.000000   0.000
+ENST00000488147.1    1351    1102.000         18.884210  176.483</code></pre></div><dl class="kv"><dt>TPM</dt><dd>Transcripts Per Million &mdash; length-normalised then depth-normalised. Comparable <i>within</i> a sample.</dd><dt>NumReads</dt><dd>Estimated (fractional) reads assigned to the transcript. This is what you feed to DESeq2, via tximport.</dd><dt>EffectiveLength</dt><dd>Transcript length corrected for fragment length distribution.</dd><dt>ISR</dt><dd>Inward, Stranded, Reverse &mdash; the typical dUTP paired-end library.</dd></dl><div class="callout warn"><div class="c-title">Watch out</div><div><p>Never run DESeq2 on TPM or FPKM. Those are already normalised, which breaks the negative-binomial count model. Always give DESeq2 raw or estimated <b>counts</b> (tximport handles this correctly, passing the effective lengths as offsets).</p></div></div><h2 id="9-5-normalisation-which-unit-when">9.5 Normalisation: which unit when?</h2><div class="tablewrap"><table class=""><thead><tr><th>Unit</th><th>Corrects for</th><th>Use for</th><th>Do NOT use for</th></tr></thead><tbody><tr><td>Raw counts</td><td>Nothing</td><td>Input to DESeq2/edgeR</td><td>Comparing genes or samples directly</td></tr><tr><td>CPM</td><td>Library size</td><td>Filtering low-expression genes</td><td>Comparing different genes</td></tr><tr><td>TPM</td><td>Length + composition</td><td>Comparing genes within/between samples, heatmaps</td><td>Statistical testing</td></tr><tr><td>FPKM/RPKM</td><td>Length + library size</td><td>Legacy reporting</td><td>Cross-sample comparison (not composition-corrected)</td></tr><tr><td>DESeq2 median-of-ratios</td><td>Library size + composition</td><td>The DE model itself</td><td>&mdash;</td></tr><tr><td>edgeR TMM</td><td>Library size + composition</td><td>The DE model, and CPM-TMM for plotting</td><td>&mdash;</td></tr><tr><td>VST / rlog</td><td>Variance stabilisation</td><td>PCA, clustering, heatmaps</td><td>Statistical testing</td></tr></tbody></table></div><h2 id="9-6-differential-expression-with-deseq2">9.6 Differential expression with DESeq2</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">05_deseq2.R</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r">library(DESeq2)
+library(tximport)
+library(ggplot2)
+library(pheatmap)
+
+## ---- 1. Load metadata ----
+samples &lt;- read.table("metadata/samples.tsv", header = TRUE, sep = "\t",
+                      stringsAsFactors = FALSE)
+rownames(samples) &lt;- samples$sample_id
+samples$condition &lt;- factor(samples$condition, levels = c("control", "treated"))
+samples$batch     &lt;- factor(samples$batch)
+
+## ---- 2a. Import Salmon output (Route B) ----
+files &lt;- file.path("04_counts/salmon", samples$sample_id, "quant.sf")
+names(files) &lt;- samples$sample_id
+tx2gene &lt;- read.csv("refs/tx2gene.gencode.v45.csv")   # transcript_id, gene_id
+txi &lt;- tximport(files, type = "salmon", tx2gene = tx2gene)
+dds &lt;- DESeqDataSetFromTximport(txi, colData = samples, design = ~ batch + condition)
+
+## ---- 2b. OR load a featureCounts matrix (Route A) ----
+# cts &lt;- as.matrix(read.delim("04_counts/count_matrix.tsv", row.names = 1))
+# cts &lt;- cts[, rownames(samples)]                    # ORDER MUST MATCH
+# dds &lt;- DESeqDataSetFromMatrix(cts, colData = samples, design = ~ batch + condition)
+
+## ---- 3. Filter very low counts ----
+keep &lt;- rowSums(counts(dds) &gt;= 10) &gt;= 3      # &gt;=10 reads in at least 3 samples
+dds  &lt;- dds[keep, ]
+cat("Genes retained:", nrow(dds), "\n")
+
+## ---- 4. Run the model ----
+dds &lt;- DESeq(dds)
+res &lt;- results(dds, contrast = c("condition", "treated", "control"), alpha = 0.05)
+
+## ---- 5. Shrink log2 fold changes (better ranking &amp; plots) ----
+resLFC &lt;- lfcShrink(dds, coef = "condition_treated_vs_control", type = "apeglm")
+
+summary(res)</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Genes retained: 16482
+
+out of 16482 with nonzero total read count
+adjusted p-value &lt; 0.05
+LFC &gt; 0 (up)       : 1204, 7.3%
+LFC &lt; 0 (down)     : 1087, 6.6%
+outliers [1]       : 12, 0.073%
+low counts [2]     : 1917, 12%
+(mean count &lt; 5)</code></pre></div><figure class="sfig" style="max-width:560px"><div class="sfig-img"><img src="assets/fig/volcano.svg" alt="The volcano plot summarises a differential expression result: effect size on the x axis, statistical confidence on the y. Report both thresholds &mdash; with enough replicates a 5% change can be significant yet biologically meaningless." loading="lazy"></div><figcaption><b>Figure 1.</b> The volcano plot summarises a differential expression result: effect size on the x axis, statistical confidence on the y. Report both thresholds &mdash; with enough replicates a 5% change can be significant yet biologically meaningless.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><h3 id="quality-checks-mdash-do-these-before-you-trust-any-gene">Quality checks &mdash; do these before you trust any gene</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r">## Variance-stabilised data for visualisation
+vsd &lt;- vst(dds, blind = FALSE)
+
+## PCA - the single most informative RNA-seq plot
+p &lt;- plotPCA(vsd, intgroup = c("condition", "batch")) +
+     geom_text(aes(label = name), vjust = -1, size = 3) +
+     theme_bw() + ggtitle("PCA of VST-transformed counts")
+ggsave("05_results/pca.png", p, width = 7, height = 5, dpi = 300)
+
+## Sample-to-sample distance heatmap
+sampleDists &lt;- dist(t(assay(vsd)))
+pheatmap(as.matrix(sampleDists), clustering_distance_rows = sampleDists,
+         clustering_distance_cols = sampleDists,
+         filename = "05_results/sample_distances.png")
+
+## Dispersion fit - should be a decreasing cloud hugging the red trend line
+png("05_results/dispersion.png", 800, 600); plotDispEsts(dds); dev.off()
+
+## MA plot
+png("05_results/ma.png", 800, 600); plotMA(resLFC, ylim = c(-5, 5)); dev.off()</code></pre></div><figure class="sfig" style="max-width:700px"><div class="sfig-img"><img src="assets/fig/pca_batch.svg" alt="PCA is the first plot to inspect. On the left, condition separates on PC1 &mdash; a clean design. On the right, batch and condition are perfectly confounded, so no statistical method can separate the treatment effect from the batch effect." loading="lazy"></div><figcaption><b>Figure 2.</b> PCA is the first plot to inspect. On the left, condition separates on PC1 &mdash; a clean design. On the right, batch and condition are perfectly confounded, so no statistical method can separate the treatment effect from the batch effect.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><div class="callout key"><div class="c-title">Key idea</div><div><p><b>How to read the PCA.</b> Replicates of a condition should cluster. If PC1 separates by batch rather than by condition, you must include batch in the design (<code>~ batch + condition</code>) or use <code>sva</code>/RUVSeq. If one replicate sits far from its group, investigate it before deciding whether to exclude it &mdash; and say so in your methods.</p></div></div><h3 id="exporting-and-plotting-results">Exporting and plotting results</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r">## Order, annotate and save
+resOrdered &lt;- as.data.frame(resLFC[order(resLFC$padj), ])
+resOrdered$gene_id &lt;- rownames(resOrdered)
+
+library(org.Hs.eg.db)
+resOrdered$symbol &lt;- mapIds(org.Hs.eg.db,
+                            keys = sub("\\..*", "", resOrdered$gene_id),
+                            column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first")
+
+write.csv(resOrdered, "05_results/DE_results_all.csv", row.names = FALSE)
+sig &lt;- subset(resOrdered, padj &lt; 0.05 &amp; abs(log2FoldChange) &gt; 1)
+write.csv(sig, "05_results/DE_results_significant.csv", row.names = FALSE)
+head(sig[, c("symbol","baseMean","log2FoldChange","pvalue","padj")], 5)
+
+## Volcano plot
+library(ggrepel)
+resOrdered$sig &lt;- ifelse(resOrdered$padj &lt; 0.05 &amp; abs(resOrdered$log2FoldChange) &gt; 1,
+                         ifelse(resOrdered$log2FoldChange &gt; 0, "Up", "Down"), "NS")
+v &lt;- ggplot(resOrdered, aes(log2FoldChange, -log10(padj), colour = sig)) +
+  geom_point(alpha = 0.6, size = 1.4) +
+  scale_colour_manual(values = c(Up = "#d1495b", Down = "#00798c", NS = "grey80")) +
+  geom_vline(xintercept = c(-1, 1), linetype = "dashed") +
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed") +
+  geom_text_repel(data = head(subset(resOrdered, sig != "NS"), 20),
+                  aes(label = symbol), size = 3, max.overlaps = 30) +
+  theme_bw() + labs(title = "Treated vs Control", x = "log2 fold change", y = "-log10 adjusted p")
+ggsave("05_results/volcano.png", v, width = 8, height = 6, dpi = 300)
+
+## Heatmap of the top 40 genes
+top &lt;- head(rownames(resOrdered), 40)
+mat &lt;- assay(vsd)[top, ]
+mat &lt;- mat - rowMeans(mat)
+rownames(mat) &lt;- resOrdered[top, "symbol"]
+pheatmap(mat, annotation_col = as.data.frame(colData(dds)[, c("condition","batch")]),
+         filename = "05_results/top40_heatmap.png", width = 8, height = 9)</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>        symbol  baseMean  log2FoldChange     pvalue       padj
+ENSG..  IL6      2841.22        4.8213    2.14e-88   3.52e-84
+ENSG..  CXCL8    5120.87        4.1109    8.03e-76   6.61e-72
+ENSG..  MMP9      912.44       -3.2841    1.92e-54   1.05e-50
+ENSG..  SOD2     3402.19        2.7712    4.41e-49   1.82e-45
+ENSG..  CCL2     1877.03        3.9024    7.28e-47   2.40e-43</code></pre></div><h3 id="understanding-the-result-columns">Understanding the result columns</h3><dl class="kv"><dt>baseMean</dt><dd>Mean normalised count across all samples &mdash; a rough expression level.</dd><dt>log2FoldChange</dt><dd>log2(treated / control). +1 = doubled, &minus;1 = halved.</dd><dt>lfcSE</dt><dd>Standard error of that estimate.</dd><dt>stat</dt><dd>Wald statistic = LFC / lfcSE.</dd><dt>pvalue</dt><dd>Raw p-value &mdash; never use this for gene selection.</dd><dt>padj</dt><dd>Benjamini&ndash;Hochberg FDR-adjusted p. <b>This is your significance column.</b> NA means the gene was filtered out by independent filtering or flagged as an outlier.</dd></dl><div class="callout tip"><div class="c-title">Pro tip</div><div><p>Report both a statistical and an effect-size threshold: <code>padj &lt; 0.05</code> AND <code>|log2FC| &gt; 1</code>. With enough replicates, a 5% expression change can be statistically significant and biologically meaningless.</p></div></div><h2 id="9-7-edger-mdash-the-main-alternative">9.7 edgeR &mdash; the main alternative</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r">library(edgeR)
+counts &lt;- read.delim("04_counts/count_matrix.tsv", row.names = 1)
+group  &lt;- factor(c("ctrl","ctrl","ctrl","trt","trt","trt"))
+
+y &lt;- DGEList(counts = counts, group = group)
+keep &lt;- filterByExpr(y, group = group)
+y &lt;- y[keep, , keep.lib.sizes = FALSE]
+y &lt;- calcNormFactors(y, method = "TMM")          # composition normalisation
+
+design &lt;- model.matrix(~ group)
+y &lt;- estimateDisp(y, design)
+fit &lt;- glmQLFit(y, design)                       # quasi-likelihood F test
+qlf &lt;- glmQLFTest(fit, coef = 2)
+
+topTags(qlf, n = 5)
+write.csv(topTags(qlf, n = Inf)$table, "05_results/edgeR_results.csv")</code></pre></div><p>DESeq2 and edgeR usually agree on 85&ndash;95% of significant genes. DESeq2 is a little more conservative with few replicates; edgeR's quasi-likelihood pipeline has excellent FDR control. limma-voom is a third option, fastest for very large cohorts (&gt;50 samples).</p><h2 id="9-8-functional-enrichment">9.8 Functional enrichment</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">r</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-r">library(clusterProfiler)
+library(org.Hs.eg.db)
+library(enrichplot)
+
+## Over-representation of GO terms in significant genes
+sig_genes &lt;- sub("\\..*", "", rownames(subset(resOrdered, padj &lt; 0.05 &amp; log2FoldChange &gt; 1)))
+universe  &lt;- sub("\\..*", "", rownames(resOrdered))
+
+ego &lt;- enrichGO(gene = sig_genes, universe = universe, OrgDb = org.Hs.eg.db,
+                keyType = "ENSEMBL", ont = "BP",
+                pAdjustMethod = "BH", qvalueCutoff = 0.05, readable = TRUE)
+head(as.data.frame(ego)[, c("Description","GeneRatio","p.adjust","Count")], 5)
+ggsave("05_results/go_dotplot.png", dotplot(ego, showCategory = 20), width = 8, height = 8)
+
+## GSEA - uses ALL genes ranked, no arbitrary cutoff (usually preferable)
+ranks &lt;- resOrdered$log2FoldChange
+names(ranks) &lt;- sub("\\..*", "", resOrdered$gene_id)
+ranks &lt;- sort(na.omit(ranks), decreasing = TRUE)
+gse &lt;- gseGO(ranks, OrgDb = org.Hs.eg.db, keyType = "ENSEMBL", ont = "BP",
+             pvalueCutoff = 0.05, verbose = FALSE)</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>                        Description GeneRatio     p.adjust Count
+1        inflammatory response        88/1204  2.41e-21     88
+2   cytokine-mediated signaling      112/1204  5.83e-19    112
+3        response to lipopolysaccharide 54/1204  1.02e-15     54
+4        leukocyte chemotaxis          41/1204  8.77e-13     41
+5        regulation of cell adhesion   76/1204  4.19e-11     76</code></pre></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Use the right universe.</b> The background gene set must be the genes that <i>could</i> have been detected (i.e. the genes that survived filtering), not all genes in the genome. Getting this wrong is the most common enrichment-analysis error and inflates significance dramatically.</p></div></div><h2 id="9-9-beyond-gene-level-de">9.9 Beyond gene-level DE</h2><div class="tablewrap"><table class=""><thead><tr><th>Analysis</th><th>Tools</th><th>Question answered</th></tr></thead><tbody><tr><td>Transcript/isoform DE</td><td>DRIMSeq, DEXSeq, IsoformSwitchAnalyzeR, swish</td><td>Which isoform changed, not just which gene?</td></tr><tr><td>Differential exon usage</td><td>DEXSeq</td><td>Alternative splicing at exon resolution</td></tr><tr><td>Splicing events</td><td>rMATS, MAJIQ, SUPPA2</td><td>Exon skipping, intron retention, A5SS/A3SS quantification</td></tr><tr><td>Novel transcripts</td><td>StringTie + gffcompare</td><td>Assemble transcripts not in the annotation</td></tr><tr><td>Fusion genes</td><td>STAR-Fusion, Arriba, FusionCatcher</td><td>Chimeric transcripts (cancer)</td></tr><tr><td>Deconvolution</td><td>CIBERSORTx, MuSiC, xCell</td><td>Cell-type proportions from bulk tissue</td></tr><tr><td>WGCNA</td><td>WGCNA</td><td>Co-expression modules correlated with traits</td></tr><tr><td>Allele-specific expression</td><td>phASER, WASP</td><td>Imbalance between the two alleles</td></tr><tr><td>Variant calling from RNA</td><td>GATK RNAseq best practices (SplitNCigarReads)</td><td>Expressed variants, RNA editing</td></tr></tbody></table></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># StringTie: assemble transcripts and merge across samples
+stringtie 03_aligned/S1.bam -G refs/gencode.v45.annotation.gtf -o 04_counts/S1.gtf -p 8 -l S1
+ls 04_counts/*.gtf &gt; mergelist.txt
+stringtie --merge -G refs/gencode.v45.annotation.gtf -o 04_counts/merged.gtf mergelist.txt
+gffcompare -r refs/gencode.v45.annotation.gtf -o 04_counts/gffcmp 04_counts/merged.gtf
+
+# Arriba fusion detection (needs a STAR BAM with chimeric output enabled)
+arriba -x Aligned.out.bam -o fusions.tsv -O fusions.discarded.tsv \
+       -a refs/GRCh38.fa -g refs/gencode.v45.annotation.gtf \
+       -b blacklist.tsv -k known_fusions.tsv</code></pre></div><h2 id="9-10-common-rna-seq-mistakes">9.10 Common RNA-seq mistakes</h2><ol class="steps"><li>Running DE on TPM/FPKM instead of counts.</li><li>Wrong strandedness setting &rarr; counts collapse to ~40% of reality.</li><li>Ignoring batch structure &rarr; PC1 is your batch, not your biology.</li><li>Using raw p-values instead of padj.</li><li>Two replicates per group &mdash; dispersion cannot be estimated reliably.</li><li>Deduplicating standard RNA-seq without UMIs &mdash; you delete real signal from highly expressed genes.</li><li>Mismatched annotation versions between counting and downstream ID mapping.</li><li>Testing enrichment against the whole genome as the background.</li><li>Comparing samples processed with different pipelines or references.</li><li>Not looking at a genome browser view of your top hits &mdash; some are annotation artefacts.</li></ol>
+    <nav class="pager"><a class="pg prev" href="sv-cnv.html"><span>&larr; Previous</span><b>8. SV &amp; CNV</b></a><a class="pg next" href="scrnaseq.html"><span>Next &rarr;</span><b>10. Single-cell RNA-seq</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

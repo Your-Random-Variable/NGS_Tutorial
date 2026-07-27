@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>16. Plant &amp; crop genomics &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Plant and crop genomics: polyploidy, large repetitive genomes, GBS, GWAS and pangenomes.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" class="active" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 16. Plant &amp; crop genomics</div>
+    <h1>16. Plant &amp; crop genomics</h1><p class="lede">Why plant genomes break human-centric pipelines &mdash; polyploidy, huge repetitive genomes, heterozygosity and organelles &mdash; and the tools and designs that handle them.</p><div class="callout key"><div class="c-title">Why a separate chapter</div><div><p>Almost every default in mainstream NGS software assumes a small, diploid, repeat-poor, well-annotated genome. Plants violate all four assumptions at once. This chapter is about what changes, and what to do instead. Everything in chapters 1&ndash;15 still applies &mdash; this is the delta.</p></div></div><h2 id="16-1-what-makes-plant-genomes-hard">16.1 What makes plant genomes hard</h2><div class="tablewrap"><table class=""><thead><tr><th>Property</th><th>Human</th><th>Typical plant</th><th>Consequence for analysis</th></tr></thead><tbody><tr><td>Genome size</td><td>3.1 Gb</td><td>125 Mb (<i>Arabidopsis</i>) to 16 Gb (wheat) to 150 Gb (<i>Paris japonica</i>)</td><td>Compute and storage scale accordingly; some genomes are simply infeasible to assemble cheaply</td></tr><tr><td>Ploidy</td><td>Diploid (2n)</td><td>Diploid, tetraploid, hexaploid, or higher</td><td>Genotype models that assume 0/1 heterozygotes are wrong</td></tr><tr><td>Repeat content</td><td>~50%</td><td>60&ndash;85% (maize ~85%, wheat ~85%)</td><td>Short reads multi-map; assemblies fragment; alignment MAPQ collapses</td></tr><tr><td>Heterozygosity</td><td>~0.1%</td><td>0.1% (inbred lines) to &gt;5% (outcrossing, clonal crops)</td><td>High heterozygosity breaks collapsed assemblies into duplicated haplotigs</td></tr><tr><td>Organelles</td><td>Mitochondria only</td><td>Chloroplast + mitochondrion, at very high copy number</td><td>Can be 5&ndash;30% of total reads; also NUMTs/NUPTs confuse variant callers</td></tr><tr><td>Gene families</td><td>Moderate</td><td>Massively expanded (NLR resistance genes, P450s)</td><td>Paralogues masquerade as alleles; reference bias is severe</td></tr><tr><td>Structural variation</td><td>Moderate</td><td>Extensive presence/absence variation (PAV)</td><td>A single reference genome cannot represent the species &rarr; pangenomes</td></tr><tr><td>Annotation quality</td><td>Excellent</td><td>Variable, often fragmentary</td><td>RNA-seq quantification depends on annotation you may have to build yourself</td></tr></tbody></table></div><figure class="sfig" style="max-width:620px"><div class="sfig-img"><img src="assets/fig/plant_genome_sizes.svg" alt="Plant genome size spans two orders of magnitude, and the large ones are overwhelmingly repetitive. Bread wheat is roughly five times the human genome and 85% repeat &mdash; which is why short reads alone cannot assemble it." loading="lazy"></div><figcaption><b>Figure 1.</b> Plant genome size spans two orders of magnitude, and the large ones are overwhelmingly repetitive. Bread wheat is roughly five times the human genome and 85% repeat &mdash; which is why short reads alone cannot assemble it.<span class="fig-note">Approximate published values.</span></figcaption></figure><h2 id="16-2-ploidy-the-central-complication">16.2 Ploidy: the central complication</h2><p>Ploidy determines the genotype model, and getting it wrong silently corrupts variant calls. In a diploid, a heterozygous site shows ~50% alternate reads. In an autotetraploid, the possible allele dosages are 0, 0.25, 0.5, 0.75 and 1 &mdash; so a caller restricted to diploid genotypes will force a 25% site to either hom-ref or het, both of which are wrong.</p><dl class="kv"><dt>Diploid (2n)</dt><dd><i>Arabidopsis</i>, rice, grape, tomato, maize. Standard tools work.</dd><dt>Autopolyploid</dt><dd>Multiple copies of the <i>same</i> genome &mdash; potato (4x), alfalfa (4x), sugarcane (up to 12x). Alleles segregate among all copies; dosage matters.</dd><dt>Allopolyploid</dt><dd>Combined genomes from different species &mdash; bread wheat (AABBDD, 6x), cotton (AADD), oilseed rape (AACC). Each subgenome is nearly a separate species.</dd><dt>Homoeologue</dt><dd>A gene copy in a different subgenome of an allopolyploid. The commonest source of false variants: reads from subgenome B mismapping to subgenome A.</dd><dt>Dosage / allele balance</dt><dd>In polyploids the fraction of alt reads estimates copy number, not just presence.</dd></dl><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>The allopolyploid trap.</b> In wheat, the A, B and D subgenomes are ~95&ndash;98% identical in coding regions. A short read from the D genome will happily align to the A genome with a couple of mismatches, producing a confident-looking heterozygous SNP that is actually a fixed difference between subgenomes &mdash; a <b>homoeologous SNP</b>. Filter hard on MAPQ, use the full reference including all subgenomes, and treat sites with ~33%/67% allele fractions with suspicion.</p></div></div><figure class="sfig" style="max-width:700px"><div class="sfig-img"><img src="assets/fig/ploidy_allele_fraction.svg" alt="Why ploidy must be set explicitly. A diploid heterozygote sits at 50% alternate reads, but a tetraploid has three possible dosages and a hexaploid five. A caller locked to a diploid model forces every one of them to 0/1 or 0/0." loading="lazy"></div><figcaption><b>Figure 2.</b> Why ploidy must be set explicitly. A diploid heterozygote sits at 50% alternate reads, but a tetraploid has three possible dosages and a hexaploid five. A caller locked to a diploid model forces every one of them to 0/1 or 0/0.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><h3 id="calling-variants-with-the-correct-ploidy">Calling variants with the correct ploidy</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># GATK - set sample ploidy explicitly (default is 2)
+gatk HaplotypeCaller \
+  -R refs/potato_DM_v6.1.fa \
+  -I 03_aligned/sample1.markdup.bam \
+  -O 04_variants/sample1.vcf.gz \
+  -ploidy 4                      # autotetraploid potato
+
+# bcftools - same idea
+bcftools mpileup -f refs/genome.fa sample.bam -Ou \
+  | bcftools call -m --ploidy 4 -v -Oz -o calls.vcf.gz
+
+# FreeBayes - explicit ploidy, and pooled samples if needed
+freebayes -f refs/genome.fa --ploidy 4 sample.bam &gt; calls.vcf
+freebayes -f refs/genome.fa --ploidy 2 --pooled-discrete \
+          --min-alternate-fraction 0.05 pool.bam &gt; pool.vcf
+
+# Polyploid-aware dosage callers
+# updog / fitPoly / polyRAD (R) estimate allele dosage from read counts</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code># Diploid call at an autotetraploid locus (WRONG)
+chr01  184023  .  G  A  912  PASS  DP=88  GT:AD:DP  0/1:66,22:88
+
+# Same site called with -ploidy 4 (CORRECT: one alt copy of four = simplex)
+chr01  184023  .  G  A  902  PASS  DP=88  GT:AD:DP  0/0/0/1:66,22:88</code></pre></div><p>The read support (66 ref, 22 alt &asymp; 25%) is the giveaway. Only the tetraploid model can express 'one copy in four'. Downstream, dosage genotypes are what GWAS and genomic selection in polyploid crops actually need.</p><h2 id="16-3-reference-genomes-and-annotation">16.3 Reference genomes and annotation</h2><p>There is no Ensembl-for-everything in the plant world, but the resources are good and free. Always record the exact assembly version &mdash; plant references are revised frequently and coordinates shift between releases far more than in human.</p><div class="tablewrap"><table class=""><thead><tr><th>Resource</th><th>What it holds</th><th>URL</th></tr></thead><tbody><tr><td><b>Ensembl Plants</b></td><td>Genomes, annotation, variation, comparative genomics for ~150 species</td><td>plants.ensembl.org</td></tr><tr><td><b>Phytozome</b> (JGI)</td><td>Curated plant genomes with gene families and expression</td><td>phytozome-next.jgi.doe.gov</td></tr><tr><td><b>NCBI Genome / RefSeq</b></td><td>Assemblies and annotation for most sequenced plants</td><td>ncbi.nlm.nih.gov/genome</td></tr><tr><td><b>Gramene</b></td><td>Comparative genomics and pathways for crops</td><td>gramene.org</td></tr><tr><td><b>TAIR / Araport</b></td><td><i>Arabidopsis thaliana</i> gold-standard annotation</td><td>arabidopsis.org</td></tr><tr><td><b>MaizeGDB, Sol Genomics, URGI, Rice SNP-Seek</b></td><td>Species/clade-specific portals with germplasm data</td><td>maizegdb.org &middot; solgenomics.net &middot; urgi.versailles.inrae.fr</td></tr><tr><td><b>Plant Pangenomes</b></td><td>Graph references capturing presence/absence variation</td><td>e.g. the maize NAM, tomato, rice pangenomes</td></tr></tbody></table></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Download a reference from Ensembl Plants (rice example)
+BASE=ftp://ftp.ensemblgenomes.org/pub/plants/release-58
+wget ${BASE}/fasta/oryza_sativa/dna/Oryza_sativa.IRGSP-1.0.dna.toplevel.fa.gz
+wget ${BASE}/gtf/oryza_sativa/Oryza_sativa.IRGSP-1.0.58.gtf.gz
+gunzip *.gz
+
+samtools faidx Oryza_sativa.IRGSP-1.0.dna.toplevel.fa
+cut -f1,2 Oryza_sativa.IRGSP-1.0.dna.toplevel.fa.fai</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>1       43270923
+2       35937250
+3       36413819
+...
+Mt      490520
+Pt      134525</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>Note <code>Mt</code> and <code>Pt</code> &mdash; the mitochondrion and plastid (chloroplast). Keep them in the reference so organellar reads have somewhere correct to map, then exclude them from nuclear analyses. If you omit them, those reads scatter across the nuclear genome as false variants.</p></div></div><h2 id="16-4-organelles-a-feature-not-just-noise">16.4 Organelles: a feature, not just noise</h2><p>A leaf cell contains one nucleus but hundreds of chloroplasts. Total-DNA sequencing of leaf tissue therefore yields a large organellar fraction &mdash; wasteful if you want nuclear variants, but a free gift if you want phylogenetics or barcoding.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># How much of the library is organellar?
+samtools idxstats sample.bam | awk '{t+=$3} $1=="Pt"{p=$3} $1=="Mt"{m=$3} \
+  END{printf "plastid %.1f%%  mito %.1f%%\n", 100*p/t, 100*m/t}'
+
+# Exclude organelles from nuclear variant calling
+samtools idxstats sample.bam | cut -f1 | grep -vE '^(Mt|Pt|\*)$' &gt; nuclear.chroms
+samtools view -b sample.bam $(cat nuclear.chroms | tr '\n' ' ') &gt; nuclear.bam
+
+# ...or assemble the chloroplast from the same data (it is high-coverage and circular)
+getorganelle_from_reads.py -1 R1.fq.gz -2 R2.fq.gz -o cp_out -R 15 -k 21,45,65,85,105 -F embplant_pt
+
+# Annotate the plastome
+# GeSeq (web) or:
+cpgavas2 -in chloroplast.fasta -out cp_annot</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>plastid 18.4%  mito 3.1%
+
+GetOrganelle: Result status: circular genome
+Writing GRAPH format to cp_out/embplant_pt.K105.complete.graph1.1.path_sequence.fasta
+Total cost: 412.8 s</code></pre></div><ul class="bullets"><li><b>NUMTs / NUPTs</b> are organellar fragments integrated into the nuclear genome. Reads from the real organelle mismap to them (or vice versa), creating false heteroplasmy and false nuclear variants. Keeping the organellar sequences in the reference is the simplest mitigation.</li><li><b>Chloroplast genomes are ~150 kb, circular and maternally inherited</b> in most angiosperms &mdash; ideal for phylogenetics, DNA barcoding (<code>rbcL</code>, <code>matK</code>, <code>trnH-psbA</code>) and tracing crop domestication.</li><li><b>Plant mitochondrial genomes are large, repetitive and structurally dynamic</b> &mdash; far harder to assemble than animal mtDNA, and often exist as multiple recombining isoforms.</li></ul><h2 id="16-5-assembling-a-plant-genome">16.5 Assembling a plant genome</h2><p>Plant assembly is the hardest routine task in genomics: huge, repeat-dense, often polyploid and heterozygous. The modern recipe is HiFi plus Hi-C, and the key extra step is handling haplotypes.</p><figure class="flow" data-flow data-total="9"><figcaption><span class="fig-tag">Workflow</span>Plant genome assembly<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="plant-genome-assembly-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>Estimate genome size, ploidy and heterozygosity first</b><span class="fmeta">flow cytometry + k-mer analysis (GenomeScope2, Smudgeplot)</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="plant-genome-assembly-0-d"><div class="fdetail-in"><p>Do this <b>before</b> spending money on sequencing. A k-mer histogram tells you the genome size, heterozygosity and (with Smudgeplot) the ploidy. Those three numbers determine your whole strategy &mdash; and whether the project is affordable at all.</p><div class="fd-cmd">jellyfish count -C -m 21 -s 4G -t 16 <(zcat R1.fq.gz R2.fq.gz) -o r.jf
+jellyfish histo -t 16 r.jf > r.histo
+genomescope2 -i r.histo -o gs_out -k 21 -p 2</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="plant-genome-assembly-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Choose tissue and extraction carefully</b><span class="fmeta">young etiolated leaf; nuclei isolation reduces organellar and polysaccharide contamination</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="plant-genome-assembly-1-d"><div class="fdetail-in"><p>Assembly quality is decided at the bench. Use young etiolated (dark-grown) leaf to reduce starch and secondary metabolites, and isolate nuclei to cut the organellar fraction. Polysaccharides and phenolics inhibit library prep and shear DNA, which caps your read length.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="plant-genome-assembly-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Sequence HiFi (+ ONT ultra-long) and Hi-C</b><span class="fmeta">30&ndash;40&times; HiFi is the practical target for most crops</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="plant-genome-assembly-2-d"><div class="fdetail-in"><p>The modern standard is ~30&ndash;40&times; PacBio HiFi for the backbone, optional ONT ultra-long reads to cross the hardest repeats, and Hi-C for chromosome-scale scaffolding and haplotype phasing.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="plant-genome-assembly-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>Assemble haplotype-aware</b><span class="fmeta">hifiasm (with Hi-C integration) or Verkko</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="plant-genome-assembly-3-d"><div class="fdetail-in"><p>Hifiasm with Hi-C integration produces two separate haplotype assemblies rather than one collapsed mosaic. For a heterozygous or clonally propagated crop this is essential &mdash; a collapsed assembly misrepresents the genome.</p><div class="fd-cmd">hifiasm -o crop.asm -t 48 --h1 hic_R1.fq.gz --h2 hic_R2.fq.gz hifi.fq.gz</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="plant-genome-assembly-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>Purge duplicate haplotigs</b><span class="fmeta">purge_dups &mdash; essential for heterozygous or clonal genomes</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="plant-genome-assembly-4-d"><div class="fdetail-in"><p>In heterozygous genomes the assembler often emits both haplotypes of a region as separate 'primary' contigs, inflating assembly size and duplicating BUSCOs. purge_dups detects and removes them using read-depth and self-alignment.</p><div class="fd-cmd">minimap2 -x map-hifi -t 32 primary.fa hifi.fq.gz | gzip > aln.paf.gz
+pbcstat aln.paf.gz && calcuts PB.stat > cutoffs
+purge_dups -2 -T cutoffs -c PB.base.cov primary.split.self.paf.gz > dups.bed</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="plant-genome-assembly-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>Scaffold to chromosomes</b><span class="fmeta">Hi-C with YaHS or SALSA2; validate against a genetic map</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="plant-genome-assembly-5-d"><div class="fdetail-in"><p>Hi-C contact frequency decays with genomic distance, so it orders and orients contigs into chromosomes. Always validate the result against an independent genetic map or synteny with a close relative &mdash; Hi-C scaffolding does produce misjoins.</p><div class="fd-cmd">bwa mem -5SP -t 32 hap1.fa hic_R1.fq.gz hic_R2.fq.gz | samtools view -bh - > hic.bam
+yahs hap1.fa hic.bam -o scaffolds</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="plant-genome-assembly-6-d" data-step="6"><span class="fnum"><span>7</span></span><span class="fbody"><b>Separate organelles and contaminants</b><span class="fmeta">identify plastid/mito contigs; blobtools for microbial contamination</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="plant-genome-assembly-6-d"><div class="fdetail-in"><p>Identify and set aside plastid and mitochondrial contigs (very high coverage, distinctive GC), and screen for microbial contamination with blobtools. Leaving organellar contigs in a nuclear assembly corrupts gene counts and BUSCO scores.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="plant-genome-assembly-7-d" data-step="7"><span class="fnum"><span>8</span></span><span class="fbody"><b>Annotate repeats, then genes</b><span class="fmeta">EDTA for TEs, then BRAKER3/Helixer with RNA-seq and protein evidence</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="plant-genome-assembly-7-d"><div class="fdetail-in"><p>Repeat-mask <i>before</i> gene prediction, or the predictor will annotate transposon ORFs as genes. EDTA builds a species-specific TE library; then BRAKER3 or Helixer predicts genes using RNA-seq and protein evidence.</p><div class="fd-cmd">EDTA.pl --genome scaffolds.fa --species others --step all --anno 1 --threads 32
+braker.pl --genome=scaffolds.fa.masked --bam=rnaseq.bam --threads=32</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="plant-genome-assembly-8-d" data-step="8"><span class="fnum"><span>9</span></span><span class="fbody"><b>Assess</b><span class="fmeta">BUSCO embryophyta/viridiplantae, LAI, Merqury QV, synteny to a relative</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="plant-genome-assembly-8-d"><div class="fdetail-in"><p>Report contiguity and correctness together: BUSCO against embryophyta_odb10, Merqury QV, and the plant-specific LTR Assembly Index. Interpret duplicated BUSCOs against the expected ploidy &mdash; in a polyploid, duplication is the biology, not an error.</p><div class="fd-cmd">busco -i scaffolds.fa -l embryophyta_odb10 -m genome -c 32 -o busco_out
+LAI -genome scaffolds.fa -intact intact.gff3 -all raw.out</div></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 9</span><button type="button" data-freset>Reset</button></div></figure><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># --- Genome size, heterozygosity and ploidy from k-mers, BEFORE assembling ---
+mamba create -n plant-asm -y jellyfish genomescope2 smudgeplot hifiasm purge_dups yahs \
+                             edta busco quast merqury minimap2 samtools
+
+jellyfish count -C -m 21 -s 4G -t 16 &lt;(zcat illumina_R1.fq.gz illumina_R2.fq.gz) -o r.jf
+jellyfish histo -t 16 r.jf &gt; r.histo
+genomescope2 -i r.histo -o gs_out -k 21 -p 2      # -p 2 diploid, -p 4 tetraploid
+
+# Ploidy check when you are not sure
+smudgeplot.py hetkmers -o kmer_pairs &lt; kmer_dump.tsv
+smudgeplot.py plot kmer_pairs_coverages.tsv -o smudge</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>GenomeScope2 summary
+property                 min           max
+Homozygous (aa)          97.8412%      97.9021%
+Heterozygous (ab)        2.0979%       2.1588%
+Genome Haploid Length    782,441,203   784,110,882
+Genome Repeat Length     498,220,114   499,281,004   (63.6%)
+Model Fit                96.4112%      97.2210%</code></pre></div><div class="callout key"><div class="c-title">Key idea</div><div><p>Read that before you spend money. 2.1% heterozygosity is high &mdash; a collapsed assembly will be riddled with duplicated haplotigs, so plan for haplotype-resolved assembly and <code>purge_dups</code>. 64% repeat content tells you short reads alone will never work.</p></div></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># --- Haplotype-resolved assembly with Hi-C ---
+hifiasm -o crop.asm -t 48 --h1 hic_R1.fq.gz --h2 hic_R2.fq.gz hifi.fq.gz
+awk '/^S/{print "&gt;"$2"\n"$3}' crop.asm.hic.hap1.p_ctg.gfa &gt; hap1.fa
+awk '/^S/{print "&gt;"$2"\n"$3}' crop.asm.hic.hap2.p_ctg.gfa &gt; hap2.fa
+
+# --- Purge haplotigs from a collapsed (primary) assembly ---
+minimap2 -x map-hifi -t 32 primary.fa hifi.fq.gz | gzip &gt; aln.paf.gz
+pbcstat aln.paf.gz &amp;&amp; calcuts PB.stat &gt; cutoffs
+purge_dups -2 -T cutoffs -c PB.base.cov primary.split.self.paf.gz &gt; dups.bed
+get_seqs -e dups.bed primary.fa
+
+# --- Hi-C scaffolding ---
+bwa index hap1.fa
+bwa mem -5SP -t 32 hap1.fa hic_R1.fq.gz hic_R2.fq.gz | samtools view -bh - &gt; hic.bam
+yahs hap1.fa hic.bam -o scaffolds
+
+# --- Repeat annotation (do this BEFORE gene prediction) ---
+EDTA.pl --genome scaffolds_final.fa --species others --step all --anno 1 --threads 32
+
+# --- Gene prediction with RNA-seq + protein evidence ---
+braker.pl --genome=scaffolds_final.fa.masked --bam=rnaseq.bam \
+          --prot_seq=viridiplantae_odb10.fa --threads=32 --species=mycrop
+
+# --- Assessment ---
+busco -i scaffolds_final.fa -l embryophyta_odb10 -m genome -c 32 -o busco_out
+quast.py scaffolds_final.fa -o quast_out --threads 16</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>BUSCO  C:98.1%[S:95.2%,D:2.9%],F:0.8%,M:1.1%,n:1614   (embryophyta_odb10)
+
+LTR Assembly Index (LAI): 21.4   -&gt; "reference quality" (&gt;20)
+Merqury QV: 48.2   Completeness: 98.71%</code></pre></div><div class="tablewrap"><table class=""><thead><tr><th>Metric</th><th>What it means for plants</th><th>Target</th></tr></thead><tbody><tr><td><b>BUSCO (embryophyta_odb10)</b></td><td>Gene-space completeness against 1,614 land-plant orthologues</td><td>&gt;95% complete</td></tr><tr><td><b>Duplicated BUSCOs</b></td><td>In a diploid, high duplication means unpurged haplotigs. In a polyploid, duplication is <i>expected</i> (~2&times; for tetraploid)</td><td>Interpret against ploidy</td></tr><tr><td><b>LAI (LTR Assembly Index)</b></td><td>How well repetitive LTR regions are assembled &mdash; a plant-specific metric that N50 cannot capture</td><td>&gt;10 draft, &gt;20 reference quality</td></tr><tr><td><b>Merqury QV</b></td><td>k-mer based consensus accuracy</td><td>&gt;Q40</td></tr><tr><td><b>Synteny to a relative</b></td><td>Chromosome-scale correctness; catches misjoins Hi-C alone misses</td><td>Collinear blocks</td></tr></tbody></table></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Do not judge a polyploid assembly by duplicated BUSCOs alone.</b> A hexaploid wheat assembly should show high duplication &mdash; that is the biology, not an error. Always state the expected ploidy when reporting BUSCO for plants.</p></div></div><h2 id="16-6-plant-rna-seq-what-changes">16.6 Plant RNA-seq: what changes</h2><p>The workflow from chapter 9 applies directly, with a few plant-specific traps.</p><ol class="steps"><li><b>rRNA and chloroplast RNA dominate.</b> In photosynthetic tissue, rRNA plus plastid transcripts (especially <code>rbcL</code>) can consume most of a library. Use polyA selection where possible, and if you use ribo-depletion make sure the kit targets plant (and organellar) rRNA.</li><li><b>Annotation is often incomplete.</b> For a non-model species, build a transcriptome-guided annotation with StringTie before quantifying, or use a reference-free approach (Trinity + Salmon).</li><li><b>Homoeologue quantification in polyploids.</b> Reads must be assigned to the correct subgenome copy. Use the complete polyploid reference (all subgenomes), keep multi-mapping information (Salmon/kallisto handle this probabilistically), and validate on known subgenome-specific genes.</li><li><b>Circadian and developmental timing dominate variance.</b> Sample at a fixed time of day &mdash; a two-hour difference in harvest time can outweigh your treatment effect. Record it as a covariate.</li><li><b>Tissue is rarely homogeneous.</b> A 'leaf' sample mixes mesophyll, epidermis and vasculature; consider single-cell or laser capture if cell-type resolution matters.</li><li><b>Secondary metabolites and polysaccharides</b> complicate RNA extraction in many species &mdash; expect lower RIN and check for 3&prime; bias.</li></ol><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Build an annotation for a species with poor GTF, then quantify
+hisat2-build -p 16 genome.fa genome_idx
+hisat2 -x genome_idx -1 R1.fq.gz -2 R2.fq.gz --dta -p 16 | samtools sort -@4 -o s1.bam -
+stringtie s1.bam -o s1.gtf -p 16
+ls *.gtf &gt; mergelist.txt &amp;&amp; stringtie --merge -o merged.gtf mergelist.txt
+gffread -w transcripts.fa -g genome.fa merged.gtf
+
+salmon index -t transcripts.fa -i salmon_idx -k 31 -p 16
+salmon quant -i salmon_idx -l A -1 R1.fq.gz -2 R2.fq.gz --validateMappings -p 16 -o quant/S1
+
+# Check organellar contamination of an RNA library
+samtools idxstats s1.bam | awk '$1=="Pt"||$1=="Mt"{s+=$3} {t+=$3} END{printf "organellar %.1f%%\n",100*s/t}'</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>organellar 34.2%</code></pre></div><p>34% of the library spent on organelles means you effectively paid for a third less nuclear data. Report it, account for it in normalisation, and fix the library prep next time.</p><h2 id="16-7-genotyping-populations-gbs-rad-and-skim-sequencing">16.7 Genotyping populations: GBS, RAD and skim sequencing</h2><p>Plant breeding and genetics usually need thousands of individuals genotyped cheaply, not a handful sequenced deeply. Reduced-representation methods sample a consistent subset of the genome per individual at a fraction of WGS cost.</p><div class="tablewrap"><table class=""><thead><tr><th>Method</th><th>How it works</th><th>Markers</th><th>Best for</th></tr></thead><tbody><tr><td><b>GBS</b></td><td>Restriction digest (ApeKI etc.) + barcoded adapters, highly multiplexed</td><td>10k&ndash;100k SNPs</td><td>Large breeding populations, cheapest per sample</td></tr><tr><td><b>ddRAD</b></td><td>Double restriction digest + size selection</td><td>10k&ndash;100k SNPs</td><td>Population genetics, reproducible loci</td></tr><tr><td><b>Skim / low-coverage WGS</b></td><td>0.1&ndash;1&times; WGS on every individual, then impute</td><td>Genome-wide</td><td>Populations with a good reference and haplotype panel</td></tr><tr><td><b>Targeted capture / amplicon</b></td><td>Probes or primers for chosen loci</td><td>Hundreds to thousands</td><td>Marker-assisted selection, known QTLs</td></tr><tr><td><b>SNP arrays</b></td><td>Fixed set of assayed SNPs</td><td>5k&ndash;800k</td><td>Routine breeding, highly reproducible (not sequencing)</td></tr></tbody></table></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># TASSEL-GBS pipeline (reference-based)
+run_pipeline.pl -Xmx64g -fork1 \
+  -GBSSeqToTagDBPlugin -e ApeKI -i fastq/ -db gbs.db \
+  -k keyfile.txt -kmerLength 64 -minKmerL 20 -mnQS 20 -endPlugin -runfork1
+
+run_pipeline.pl -Xmx64g -fork1 -TagExportToFastqPlugin -db gbs.db \
+  -o tags.fa.gz -c 5 -endPlugin -runfork1
+bwa mem -t 16 refs/genome.fa tags.fa.gz &gt; tags.sam
+run_pipeline.pl -Xmx64g -fork1 -SAMToGBSdbPlugin -i tags.sam -db gbs.db -endPlugin -runfork1
+run_pipeline.pl -Xmx64g -fork1 -DiscoverySNPCallerPluginV2 -db gbs.db -endPlugin -runfork1
+run_pipeline.pl -Xmx64g -fork1 -ProductionSNPCallerPluginV2 -db gbs.db \
+  -e ApeKI -i fastq/ -k keyfile.txt -o gbs_snps.vcf -endPlugin -runfork1
+
+# Or Stacks, for RAD data without a reference
+denovo_map.pl -T 16 -M 3 -o stacks_out --popmap popmap.txt --samples samples/
+
+# Filter a population VCF
+vcftools --vcf gbs_snps.vcf --max-missing 0.8 --maf 0.05 --minDP 5 \
+         --recode --out gbs_filtered
+
+# Impute missing genotypes (essential for GBS and skim-seq)
+beagle gt=gbs_filtered.recode.vcf out=imputed nthreads=16</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>After filtering, kept 384 out of 384 Individuals
+After filtering, kept 41,882 out of a possible 218,404 Sites</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>GBS data is <b>sparse by design</b>: any given locus is sequenced in only some individuals, so 50&ndash;80% missing data before filtering is normal, not a failure. Filter on call rate and MAF, then impute. Judge quality by the number of markers retained and their distribution across chromosomes, not by per-sample depth.</p></div></div><h2 id="16-8-from-markers-to-biology-gwas-and-genomic-selection">16.8 From markers to biology: GWAS and genomic selection</h2><p>The two workhorse applications in crop genomics. Both need a genotype matrix, phenotypes measured across a proper field design, and correction for population structure.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># --- GWAS with GEMMA (mixed linear model, controls for relatedness) ---
+plink --vcf imputed.vcf.gz --make-bed --out geno --allow-extra-chr --double-id
+gemma -bfile geno -gk 1 -o kinship                 # centred relatedness matrix
+gemma -bfile geno -k output/kinship.cXX.txt -lmm 4 -o gwas_yield
+
+# --- GAPIT / rrBLUP in R ---
+# GWAS (GAPIT, several models incl. BLINK and FarmCPU)
+library(GAPIT3)
+GAPIT(Y = pheno, GD = geno, GM = map, PCA.total = 3, model = c("MLM", "BLINK"))
+
+# Genomic selection: predict breeding values for untested lines
+library(rrBLUP)
+ans  &lt;- mixed.solve(y = pheno$yield, Z = M)        # M = centred marker matrix
+gebv &lt;- M_test %*% ans$u                            # genomic estimated breeding values</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>chr   rs           ps        n_miss  allele1  allele0  af      beta      se       p_wald
+1     S1_2841002   2841002   4       A        G        0.284   0.4122    0.0881   2.14e-06
+2     S2_18820114  18820114  2       T        C        0.412   -0.3801   0.0904   2.88e-05
+5     S5_4102881   4102881   0       C        T        0.188   0.5210    0.1102   2.41e-06</code></pre></div><ul class="bullets"><li><b>Always correct for population structure</b> (PCA covariates + kinship matrix). Crop panels are full of subpopulation structure, and an uncorrected GWAS returns mostly false positives.</li><li><b>Use a proper field design</b> &mdash; replicated, randomised, with spatial correction. Phenotype error is usually the limiting factor, not genotyping.</li><li><b>Multi-environment trials.</b> Genotype &times; environment interaction is often larger than the genotype effect; a QTL found in one location may not replicate in another.</li><li><b>Significance thresholds:</b> Bonferroni is very conservative with LD-correlated markers; use permutation or an effective-number-of-tests correction, and always show a QQ plot.</li><li><b>Genomic selection needs a training population</b> related to your breeding material; prediction accuracy decays as relatedness drops.</li></ul><h2 id="16-9-pangenomes-one-reference-is-not-enough">16.9 Pangenomes: one reference is not enough</h2><p>Plant species carry extensive <b>presence/absence variation</b> &mdash; genes present in some accessions and entirely absent in others. In maize, any single genome contains only a fraction of the species' gene content. Mapping everything to one reference therefore discards real biology and creates reference bias.</p><dl class="kv"><dt>Core genes</dt><dd>Present in all accessions &mdash; usually essential housekeeping functions.</dd><dt>Shell / dispensable genes</dt><dd>Present in some accessions; often stress response, disease resistance, adaptation.</dd><dt>PAV</dt><dd>Presence/absence variation &mdash; whole genes missing from a genome, not merely mutated.</dd><dt>Graph reference</dt><dd>A genome represented as a graph of alternative paths rather than one linear sequence.</dd></dl><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Build a pangenome graph from multiple assemblies
+minigraph -cxggs -t 32 ref.fa asm1.fa asm2.fa asm3.fa &gt; pangenome.gfa
+
+# Or the PanGenome Graph Builder for a fully open, base-level graph
+pggb -i all_assemblies.fa.gz -o pggb_out -n 10 -t 32 -p 90 -s 5000
+
+# Map short reads to the graph and genotype
+vg autoindex --workflow giraffe -g pangenome.gfa -p idx
+vg giraffe -Z idx.giraffe.gbz -f R1.fq.gz -f R2.fq.gz -t 16 &gt; mapped.gam
+vg call idx.giraffe.gbz -k mapped.pack &gt; graph_calls.vcf</code></pre></div><div class="callout note"><div class="c-title">Note</div><div><p>Graph-based mapping measurably reduces reference bias and recovers variants in divergent regions, and pangenome resources now exist for maize, rice, tomato, soybean, wheat and barley. The tooling is heavier than linear mapping, so start linear, and move to a graph when reference bias is demonstrably limiting your question.</p></div></div><h2 id="16-10-plant-specific-pitfalls">16.10 Plant-specific pitfalls</h2><ol class="steps"><li><b>Using default diploid settings on a polyploid.</b> The single most common error. Set <code>-ploidy</code> explicitly and use dosage-aware callers.</li><li><b>Ignoring organelles.</b> Leaving Mt/Pt out of the reference scatters those reads into the nuclear genome as false variants.</li><li><b>Treating homoeologous SNPs as real variants</b> in allopolyploids. Filter on MAPQ and be suspicious of consistent one-third / two-third allele fractions.</li><li><b>Judging a polyploid assembly by duplicated BUSCOs.</b> High duplication is expected biology.</li><li><b>Assuming annotation is complete.</b> Non-model plant GTFs miss genes; build your own with RNA-seq.</li><li><b>Under-filtering GBS data</b>, or panicking at 70% missingness &mdash; which is normal for the method.</li><li><b>Running GWAS without structure correction</b>, then reporting the resulting Manhattan plot.</li><li><b>Sampling at inconsistent times of day</b> for expression work.</li><li><b>Forgetting that field trials need replication and spatial models</b> &mdash; genomics cannot rescue a bad phenotype.</li><li><b>Assuming one reference represents the species.</b> Consider a pangenome for diverse germplasm.</li></ol><h2 id="16-11-a-worked-mini-project">16.11 A worked mini-project</h2><p><b>Question:</b> find SNPs associated with grain yield in a 300-line rice diversity panel.</p><ol class="steps"><li><b>Data:</b> public rice GBS or 3K Rice Genomes data (SNP-Seek, rice.hzau.edu.cn / IRRI), plus phenotypes from a replicated multi-location trial.</li><li><b>Reference:</b> IRGSP-1.0 from Ensembl Plants; keep Mt and Pt in the FASTA.</li><li><b>Process:</b> fastp &rarr; BWA-MEM &rarr; MarkDuplicates &rarr; restrict to nuclear chromosomes &rarr; <code>bcftools call --ploidy 2</code> (rice is diploid) &rarr; normalise.</li><li><b>Filter:</b> <code>vcftools --max-missing 0.9 --maf 0.05 --minQ 30</code>, then Beagle imputation.</li><li><b>Structure:</b> PCA and ADMIXTURE &mdash; rice panels separate strongly into indica/japonica, which you must model.</li><li><b>GWAS:</b> GEMMA mixed model with kinship + 3 PCs; produce Manhattan and QQ plots.</li><li><b>Interpret:</b> check hits against known yield loci (e.g. <i>Gn1a</i>, <i>GS3</i>, <i>DEP1</i>), and look at LD around the peak to define a candidate interval.</li><li><b>Deliverable:</b> a Manhattan plot, a QQ plot with the genomic inflation factor &lambda;, and a table of candidate genes with supporting literature.</li></ol><div class="callout warn"><div class="c-title">Watch out</div><div><p>A QQ plot that lifts off the diagonal along its whole length (&lambda; &gt; 1.1) means uncorrected population structure, not thousands of real associations. Fix the model before interpreting a single hit.</p></div></div>
+    <nav class="pager"><a class="pg prev" href="assembly.html"><span>&larr; Previous</span><b>15. De novo assembly</b></a><a class="pg next" href="stats.html"><span>Next &rarr;</span><b>17. Statistics</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>15. De novo assembly &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" class="active" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 15. De novo assembly</div>
+    <h1>15. De novo genome assembly</h1><p class="lede">Building a genome without a reference: graphs, assemblers, polishing and how to know if it worked.</p><h2 id="15-1-the-core-problem">15.1 The core problem</h2><p>Assembly is reconstructing a genome from overlapping fragments. It is fundamentally limited by <b>repeats</b>: if a repeat is longer than your reads, you cannot tell how many copies there are or what order the unique flanking sequences go in. That single fact explains why long reads revolutionised assembly.</p><dl class="kv"><dt>Overlap-Layout-Consensus (OLC)</dt><dd>Find all read overlaps, build a layout graph, derive a consensus. Used by long-read assemblers (Canu, Flye, Hifiasm).</dd><dt>de Bruijn graph (DBG)</dt><dd>Break reads into k-mers, build a graph of k-mer overlaps. Memory-efficient for huge numbers of short reads (SPAdes, MEGAHIT, Velvet).</dd><dt>String graph</dt><dd>A cleaned-up OLC graph with redundant edges removed.</dd><dt>k-mer</dt><dd>A substring of length k. Choice of k trades off sensitivity (small k) against repeat resolution (large k).</dd></dl><div class="callout key"><div class="c-title">Key idea</div><div><p><b>Assembly quality is set at the bench.</b> High-molecular-weight DNA, no contamination, adequate coverage. No assembler recovers what the extraction destroyed.</p></div></div><figure class="sfig"><div class="sfig-img"><img src="assets/fig/repeat_problem.svg" alt="Assembly is limited by repeats, not by coverage. If a repeat is longer than your reads, the assembler cannot determine how many copies exist or how the unique flanks connect &mdash; which is exactly the problem long reads solve." loading="lazy"></div><figcaption><b>Figure 1.</b> Assembly is limited by repeats, not by coverage. If a repeat is longer than your reads, the assembler cannot determine how many copies exist or how the unique flanks connect &mdash; which is exactly the problem long reads solve.<span class="fig-note">Schematic.</span></figcaption></figure><h2 id="15-2-choosing-an-assembler">15.2 Choosing an assembler</h2><div class="tablewrap"><table class=""><thead><tr><th>Assembler</th><th>Data</th><th>Target</th><th>Notes</th></tr></thead><tbody><tr><td><b>SPAdes</b></td><td>Illumina (&plusmn; long)</td><td>Bacteria, small eukaryotes</td><td>Excellent, includes error correction; <code>--isolate</code>, <code>--meta</code>, <code>--plasmid</code> modes</td></tr><tr><td><b>Unicycler</b></td><td>Illumina + ONT/PacBio</td><td>Bacteria</td><td>Hybrid; produces closed circular chromosomes and plasmids</td></tr><tr><td><b>MEGAHIT</b></td><td>Illumina</td><td>Metagenomes</td><td>Very low memory, fast</td></tr><tr><td><b>Flye</b></td><td>ONT / PacBio</td><td>Bacteria to large eukaryotes</td><td>Fast, robust; <code>--nano-hq</code>, <code>--pacbio-hifi</code>, <code>--meta</code></td></tr><tr><td><b>Hifiasm</b></td><td>PacBio HiFi (&plusmn; Hi-C, ONT-UL)</td><td>Large genomes</td><td>The current gold standard; produces haplotype-resolved assemblies</td></tr><tr><td><b>Canu</b></td><td>ONT / PacBio</td><td>Any</td><td>Older, thorough, slow; strong correction</td></tr><tr><td><b>Verkko</b></td><td>HiFi + ONT-UL</td><td>Telomere-to-telomere</td><td>The T2T-consortium approach</td></tr><tr><td><b>Trycycler</b></td><td>Long reads</td><td>Bacteria</td><td>Consensus of multiple assemblies &mdash; the most reliable bacterial route</td></tr></tbody></table></div><h2 id="15-3-a-bacterial-genome-start-to-finish">15.3 A bacterial genome, start to finish</h2><figure class="flow" data-flow data-total="7"><figcaption><span class="fig-tag">Workflow</span>Bacterial hybrid assembly<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="bacterial-hybrid-assembly-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>QC reads</b><span class="fmeta">fastp for Illumina, NanoPlot + Filtlong for ONT</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="bacterial-hybrid-assembly-0-d"><div class="fdetail-in"><p>Filter long reads by length and quality, keeping roughly the best 90% and targeting ~100&times; coverage. More is not better &mdash; excess low-quality reads slow assembly and add errors.</p><div class="fd-cmd">filtlong --min_length 1000 --keep_percent 90 --target_bases 500000000 ont.fq.gz | gzip > filt.fq.gz</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="bacterial-hybrid-assembly-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>Estimate genome size &amp; ploidy</b><span class="fmeta">k-mer histogram: jellyfish + GenomeScope2</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="bacterial-hybrid-assembly-1-d"><div class="fdetail-in"><p>A k-mer histogram from the short reads gives an independent genome size and heterozygosity estimate. If your assembly length differs greatly from this, something is wrong.</p><div class="fd-cmd">jellyfish count -C -m 21 -s 1G -t 8 <(zcat r1.fq.gz r2.fq.gz) -o reads.jf
+jellyfish histo -t 8 reads.jf > reads.histo</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="bacterial-hybrid-assembly-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Assemble</b><span class="fmeta">Flye (long) or Unicycler (hybrid) or SPAdes (short only)</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="bacterial-hybrid-assembly-2-d"><div class="fdetail-in"><p>Flye assembles long reads directly; Unicycler combines short and long for the most reliable closed bacterial chromosomes and plasmids.</p><div class="fd-cmd">flye --nano-hq filt.fq.gz --out-dir asm_flye --threads 16 --genome-size 5m</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="bacterial-hybrid-assembly-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>Polish</b><span class="fmeta">Medaka (ONT consensus) then Polypolish/Pilon with Illumina</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="bacterial-hybrid-assembly-3-d"><div class="fdetail-in"><p>Polishing fixes residual indels, especially in homopolymers. Medaka uses the long reads; Polypolish or Pilon then applies accurate short reads. Order matters: long-read polish first.</p><div class="fd-cmd">medaka_consensus -i filt.fq.gz -d asm_flye/assembly.fasta -o polish -t 16
+polypolish polish/consensus.fasta aln1.sam aln2.sam > final.fasta</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="bacterial-hybrid-assembly-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>Assess</b><span class="fmeta">QUAST (contiguity), BUSCO (completeness), CheckM2, coverage uniformity</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="bacterial-hybrid-assembly-4-d"><div class="fdetail-in"><p>Contiguity (QUAST N50) and correctness (BUSCO completeness, Merqury QV) must be reported together. A high N50 alone can hide a chimeric assembly.</p><div class="fd-cmd">quast.py final.fasta -o quast_out --threads 8
+busco -i final.fasta -l bacteria_odb10 -m genome -c 16 -o busco_out</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="bacterial-hybrid-assembly-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>Decontaminate</b><span class="fmeta">BLAST/Kraken the contigs; blobtools plots</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="bacterial-hybrid-assembly-5-d"><div class="fdetail-in"><p>Screen contigs for contamination from other organisms, adapters or the host. Blobtools plots of GC against coverage make foreign contigs obvious.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="bacterial-hybrid-assembly-6-d" data-step="6"><span class="fnum"><span>7</span></span><span class="fbody"><b>Annotate</b><span class="fmeta">Bakta or Prokka &rarr; GFF/GenBank</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="bacterial-hybrid-assembly-6-d"><div class="fdetail-in"><p>Bakta and Prokka predict genes, rRNAs, tRNAs and CRISPR arrays and produce GFF/GenBank output ready for submission.</p><div class="fd-cmd">bakta --db /db/bakta --output annot --prefix strain1 --threads 16 final.fasta</div></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 7</span><button type="button" data-freset>Reset</button></div></figure><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># --- 1. Read QC and filtering ---
+fastp -i illumina_R1.fq.gz -I illumina_R2.fq.gz -o r1.fq.gz -O r2.fq.gz -w 8 -l 50
+NanoPlot --fastq ont.fq.gz -o qc/nano
+filtlong --min_length 1000 --keep_percent 90 --target_bases 500000000 ont.fq.gz | gzip &gt; ont.filt.fq.gz
+
+# --- 2. Genome size estimate before assembling ---
+jellyfish count -C -m 21 -s 1G -t 8 &lt;(zcat r1.fq.gz r2.fq.gz) -o reads.jf
+jellyfish histo -t 8 reads.jf &gt; reads.histo
+# upload reads.histo to GenomeScope2, or: genomescope2 -i reads.histo -o gs_out -k 21
+
+# --- 3. Assemble ---
+flye --nano-hq ont.filt.fq.gz --out-dir asm_flye --threads 16 --genome-size 5m
+# hybrid alternative:
+unicycler -1 r1.fq.gz -2 r2.fq.gz -l ont.filt.fq.gz -o asm_unicycler -t 16
+
+# --- 4. Polish ---
+medaka_consensus -i ont.filt.fq.gz -d asm_flye/assembly.fasta \
+  -o polish_medaka -t 16 -m r1041_e82_400bps_sup_v4.3.0
+
+bwa index polish_medaka/consensus.fasta
+bwa mem -t 16 -a polish_medaka/consensus.fasta r1.fq.gz &gt; aln1.sam
+bwa mem -t 16 -a polish_medaka/consensus.fasta r2.fq.gz &gt; aln2.sam
+polypolish polish_medaka/consensus.fasta aln1.sam aln2.sam &gt; final.fasta
+
+# --- 5. Assess ---
+quast.py final.fasta -r reference.fasta -o quast_out --threads 8
+busco -i final.fasta -l bacteria_odb10 -m genome -o busco_out -c 16
+
+# --- 6. Annotate ---
+bakta --db /db/bakta --output annot --prefix mystrain --threads 16 final.fasta</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>&gt;&gt;&gt; Flye
+Total length:   5,102,884
+Fragments:      3
+Fragments N50:  4,912,004
+Largest frg:    4,912,004
+Mean coverage:  118
+
+&gt;&gt;&gt; QUAST
+Assembly                    final.fasta
+# contigs (&gt;= 0 bp)         3
+Total length                5102884
+GC (%)                      50.71
+N50                         4912004
+L50                         1
+# misassemblies             2
+# mismatches per 100 kbp    1.42
+# indels per 100 kbp        0.31
+Genome fraction (%)         99.412
+
+&gt;&gt;&gt; BUSCO
+C:99.2%[S:98.8%,D:0.4%],F:0.4%,M:0.4%,n:124</code></pre></div><p>Three contigs with an N50 of 4.9 Mb means one closed chromosome plus two plasmids &mdash; a complete bacterial genome. BUSCO 99.2% complete with only 0.4% duplicated confirms it is neither missing genes nor artificially duplicated.</p><figure class="sfig" style="max-width:560px"><div class="sfig-img"><img src="assets/fig/assembly_nx.svg" alt="Nx curves compare contiguity across data types. Adding long reads raises contig length by orders of magnitude &mdash; but contiguity must always be reported alongside correctness metrics such as BUSCO and Merqury QV." loading="lazy"></div><figcaption><b>Figure 2.</b> Nx curves compare contiguity across data types. Adding long reads raises contig length by orders of magnitude &mdash; but contiguity must always be reported alongside correctness metrics such as BUSCO and Merqury QV.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><h2 id="15-4-assembly-quality-metrics">15.4 Assembly quality metrics</h2><div class="tablewrap"><table class=""><thead><tr><th>Metric</th><th>Meaning</th><th>What to aim for</th></tr></thead><tbody><tr><td>N50</td><td>Half the assembly is in contigs at least this long</td><td>As large as possible; for bacteria, ~genome size</td></tr><tr><td>L50</td><td>Number of contigs needed to reach 50% of the assembly</td><td>As small as possible (1 for a closed genome)</td></tr><tr><td>NG50</td><td>N50 relative to the <i>expected</i> genome size</td><td>Fairer than N50 when assembly sizes differ</td></tr><tr><td>Number of contigs</td><td>Fragmentation</td><td>Fewer is better, but not at the cost of misassembly</td></tr><tr><td>Total length</td><td>Assembly size</td><td>Should match the k-mer/flow-cytometry estimate</td></tr><tr><td>BUSCO completeness</td><td>% of expected single-copy orthologues found</td><td>&gt;95% complete, low duplication</td></tr><tr><td>Duplicated BUSCOs</td><td>Haplotype duplication (a common long-read artefact)</td><td>&lt;5%; fix with purge_dups</td></tr><tr><td>Misassemblies (QUAST)</td><td>Structural disagreements with a reference</td><td>Few; only meaningful if a good reference exists</td></tr><tr><td>QV (Merqury)</td><td>k-mer-based consensus accuracy, Phred-scaled</td><td>&gt;Q40 for a good assembly; T2T-grade is Q60+</td></tr><tr><td>Coverage uniformity</td><td>Map reads back &mdash; even depth?</td><td>Spikes = collapsed repeats; gaps = missing sequence</td></tr></tbody></table></div><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>N50 is not quality.</b> You can trivially raise N50 by concatenating contigs incorrectly. Always pair contiguity metrics with <i>correctness</i> metrics (BUSCO, Merqury QV, read-back mapping). A fragmented but correct assembly beats a contiguous but chimeric one.</p></div></div><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Merqury: reference-free QV and completeness from k-mers
+meryl count k=21 output reads.meryl r1.fq.gz r2.fq.gz
+merqury.sh reads.meryl final.fasta out_prefix
+
+# Purge haplotype duplication in a diploid long-read assembly
+minimap2 -x map-hifi -t 16 asm.fasta hifi.fq.gz | gzip &gt; aln.paf.gz
+pbcstat aln.paf.gz &amp;&amp; calcuts PB.stat &gt; cutoffs
+purge_dups -2 -T cutoffs -c PB.base.cov asm.split.self.paf.gz &gt; dups.bed
+get_seqs -e dups.bed asm.fasta</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Merqury output
+--------------
+final.fasta   45182   5102884   Q47.8412   1.6e-05
+Completeness: 98.9142%</code></pre></div><h2 id="15-5-scaling-to-a-eukaryotic-genome">15.5 Scaling to a eukaryotic genome</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Hifiasm - haplotype-resolved assembly from HiFi (+ Hi-C for full phasing)
+hifiasm -o sample.asm -t 32 hifi.fq.gz
+hifiasm -o sample.asm -t 32 --h1 hic_R1.fq.gz --h2 hic_R2.fq.gz hifi.fq.gz
+awk '/^S/{print "&gt;"$2"\n"$3}' sample.asm.bp.p_ctg.gfa &gt; primary.fa
+
+# Scaffold to chromosome level with Hi-C
+bwa mem -5SP -t 32 primary.fa hic_R1.fq.gz hic_R2.fq.gz | samtools view -bh - &gt; hic.bam
+yahs primary.fa hic.bam -o scaffolds
+
+# Assess with the standard vertebrate/plant lineage
+busco -i scaffolds_scaffolds_final.fa -l vertebrata_odb10 -m genome -c 32 -o busco_scaf</code></pre></div><figure class="flow" data-flow data-total="6"><figcaption><span class="fig-tag">Workflow</span>Modern reference-quality assembly recipe<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="modern-reference-quality-assembly-recipe-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>PacBio HiFi ~30&times;</b><span class="fmeta">the accurate backbone</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="modern-reference-quality-assembly-recipe-0-d"><div class="fdetail-in"><p>HiFi reads are both long (15&ndash;25 kb) and accurate (Q30+), which makes them the ideal backbone: long enough to resolve most repeats, accurate enough to avoid a separate polishing stage.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="modern-reference-quality-assembly-recipe-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>ONT ultra-long &ge;15&times;</b><span class="fmeta">spans the hardest repeats (centromeres, rDNA)</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="modern-reference-quality-assembly-recipe-1-d"><div class="fdetail-in"><p>Ultra-long ONT reads (100 kb+) span the few remaining hard repeats &mdash; centromeric satellite, rDNA arrays and segmental duplications &mdash; that even HiFi cannot cross.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="modern-reference-quality-assembly-recipe-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>Hi-C</b><span class="fmeta">chromosome-scale scaffolding and haplotype phasing</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="modern-reference-quality-assembly-recipe-2-d"><div class="fdetail-in"><p>Hi-C captures physical proximity within the nucleus, which lets you order and orient contigs into chromosomes and separate maternal from paternal haplotypes.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="modern-reference-quality-assembly-recipe-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>Hifiasm / Verkko</b><span class="fmeta">assemble into two haplotypes</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="modern-reference-quality-assembly-recipe-3-d"><div class="fdetail-in"><p>Hifiasm and Verkko produce two haplotype-resolved assemblies rather than one collapsed mosaic, which is what modern reference standards require.</p><div class="fd-cmd">hifiasm -o sample.asm -t 32 --h1 hic_R1.fq.gz --h2 hic_R2.fq.gz hifi.fq.gz</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="modern-reference-quality-assembly-recipe-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>purge_dups, YaHS, manual curation</b><span class="fmeta">remove duplication, scaffold, fix with PretextView</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="modern-reference-quality-assembly-recipe-4-d"><div class="fdetail-in"><p>purge_dups removes false duplication from unresolved haplotypes; YaHS scaffolds with Hi-C; manual curation in PretextView fixes the remaining misjoins that no algorithm catches.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="modern-reference-quality-assembly-recipe-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>Merqury + BUSCO + read-back</b><span class="fmeta">validate before annotating</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="modern-reference-quality-assembly-recipe-5-d"><div class="fdetail-in"><p>Validate before annotating: Merqury QV for consensus accuracy, BUSCO for gene completeness, and read-back mapping for coverage uniformity. Annotating a broken assembly wastes months.</p></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 6</span><button type="button" data-freset>Reset</button></div></figure><h2 id="15-6-annotating-an-assembly">15.6 Annotating an assembly</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Prokaryotes - fast and standardised
+bakta --db /db/bakta --output annot --prefix strain1 --threads 16 final.fasta
+prokka --outdir annot_prokka --prefix strain1 --cpus 16 final.fasta
+
+# Eukaryotes - repeat mask first, then evidence-driven gene prediction
+BuildDatabase -name mydb final.fasta &amp;&amp; RepeatModeler -database mydb -threads 32
+RepeatMasker -lib mydb-families.fa -pa 16 -xsmall final.fasta
+
+braker.pl --genome=final.fasta.masked --bam=rnaseq.bam --threads=32 --species=myspecies
+# or the newer combined pipeline:
+# braker.pl --genome=... --prot_seq=orthodb_proteins.fa --rnaseq_sets_ids=...
+
+# Functional annotation
+eggnog-mapper -i proteins.faa -o eggnog --cpu 16
+interproscan.sh -i proteins.faa -f TSV -goterms -pa</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Bakta summary
+-------------
+Length:           5102884
+Contigs:          3
+GC:               50.7%
+CDSs:             4821
+tRNAs:            86
+rRNAs:            22
+ncRNAs:           64
+CRISPR arrays:    2
+Hypothetical:     1204 (25.0%)</code></pre></div>
+    <nav class="pager"><a class="pg prev" href="longread.html"><span>&larr; Previous</span><b>14. Long reads</b></a><a class="pg next" href="plants.html"><span>Next &rarr;</span><b>16. Plant &amp; crop genomics</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

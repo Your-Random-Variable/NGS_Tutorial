@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 692 268" width="100%" role="img" aria-label="Bisulfite conversion principle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<rect width="692" height="268" fill="white"/>
+<text x="382" y="16" font-size="12" fill="#16212e" text-anchor="middle" font-weight="bold">Bisulfite conversion turns methylation into a C/T difference</text>
+<text x="122" y="56" font-size="9.5" fill="#5f7288" text-anchor="end" font-weight="bold">Genomic DNA</text>
+<rect x="132" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="143" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="158" y="39" width="22" height="22" rx="3" fill="#e6f0f8" stroke="#c3ceda" stroke-width="1" />
+<text x="169" y="56" font-size="11" fill="#0b5d8f" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<rect x="184" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="195" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="210" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="221" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="236" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="247" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="262" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="273" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="288" y="39" width="22" height="22" rx="3" fill="#fbe6e6" stroke="#c3ceda" stroke-width="1" />
+<text x="299" y="56" font-size="11" fill="#a92a2a" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<rect x="314" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="325" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="340" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="351" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="366" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="377" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="392" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="403" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="418" y="39" width="22" height="22" rx="3" fill="#fbe6e6" stroke="#c3ceda" stroke-width="1" />
+<text x="429" y="56" font-size="11" fill="#a92a2a" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<rect x="444" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="455" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="470" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="481" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="496" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="507" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="522" y="39" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="533" y="56" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="548" y="39" width="22" height="22" rx="3" fill="#e6f0f8" stroke="#c3ceda" stroke-width="1" />
+<text x="559" y="56" font-size="11" fill="#0b5d8f" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<text x="429" y="33" font-size="8" fill="#a92a2a" text-anchor="middle" font-weight="bold">CH₃</text>
+<text x="299" y="33" font-size="8" fill="#a92a2a" text-anchor="middle" font-weight="bold">CH₃</text>
+<text x="122" y="112" font-size="9.5" fill="#5f7288" text-anchor="end" font-weight="bold">After bisulfite</text>
+<rect x="132" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="143" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="158" y="95" width="22" height="22" rx="3" fill="#e6f0f8" stroke="#c3ceda" stroke-width="1" />
+<text x="169" y="112" font-size="11" fill="#0b5d8f" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">U</text>
+<rect x="184" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="195" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="210" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="221" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="236" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="247" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="262" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="273" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="288" y="95" width="22" height="22" rx="3" fill="#fbe6e6" stroke="#c3ceda" stroke-width="1" />
+<text x="299" y="112" font-size="11" fill="#a92a2a" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<rect x="314" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="325" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="340" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="351" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="366" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="377" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="392" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="403" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="418" y="95" width="22" height="22" rx="3" fill="#fbe6e6" stroke="#c3ceda" stroke-width="1" />
+<text x="429" y="112" font-size="11" fill="#a92a2a" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<rect x="444" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="455" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="470" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="481" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="496" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="507" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="522" y="95" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="533" y="112" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="548" y="95" width="22" height="22" rx="3" fill="#e6f0f8" stroke="#c3ceda" stroke-width="1" />
+<text x="559" y="112" font-size="11" fill="#0b5d8f" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">U</text>
+<text x="122" y="168" font-size="9.5" fill="#5f7288" text-anchor="end" font-weight="bold">After PCR / read</text>
+<rect x="132" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="143" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="158" y="151" width="22" height="22" rx="3" fill="#e6f0f8" stroke="#c3ceda" stroke-width="1" />
+<text x="169" y="168" font-size="11" fill="#0b5d8f" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="184" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="195" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="210" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="221" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="236" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="247" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="262" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="273" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="288" y="151" width="22" height="22" rx="3" fill="#fbe6e6" stroke="#c3ceda" stroke-width="1" />
+<text x="299" y="168" font-size="11" fill="#a92a2a" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<rect x="314" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="325" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="340" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="351" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="366" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="377" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="392" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="403" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="418" y="151" width="22" height="22" rx="3" fill="#fbe6e6" stroke="#c3ceda" stroke-width="1" />
+<text x="429" y="168" font-size="11" fill="#a92a2a" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">C</text>
+<rect x="444" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="455" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">G</text>
+<rect x="470" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="481" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<rect x="496" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="507" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="522" y="151" width="22" height="22" rx="3" fill="white" stroke="#c3ceda" stroke-width="1" />
+<text x="533" y="168" font-size="11" fill="#16212e" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">A</text>
+<rect x="548" y="151" width="22" height="22" rx="3" fill="#e6f0f8" stroke="#c3ceda" stroke-width="1" />
+<text x="559" y="168" font-size="11" fill="#0b5d8f" text-anchor="middle" font-weight="bold" font-family="ui-monospace,'SFMono-Regular',Consolas,monospace">T</text>
+<path d="M382,66 L382,92" stroke="#5f7288" stroke-width="1.2" marker-end="url(#a)"/>
+<path d="M382,122 L382,148" stroke="#5f7288" stroke-width="1.2" marker-end="url(#a)"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f7288"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a92a2a"/></marker></defs>
+<text x="394" y="82" font-size="9" fill="#0b5d8f" text-anchor="start" font-weight="normal">unmethylated C → U</text>
+<text x="394" y="138" font-size="9" fill="#0b5d8f" text-anchor="start" font-weight="normal">U reads as T</text>
+<rect x="132" y="194" width="500" height="44" rx="4" fill="#f7f9fb" stroke="#c3ceda" stroke-width="1" />
+<text x="146" y="212" font-size="9.5" fill="#a92a2a" text-anchor="start" font-weight="bold">Read a C at a CpG  →  that molecule was METHYLATED</text>
+<text x="146" y="229" font-size="9.5" fill="#0b5d8f" text-anchor="start" font-weight="bold">Read a T at a CpG  →  that molecule was UNMETHYLATED</text>
+<text x="382" y="254" font-size="9" fill="#5f7288" text-anchor="middle" font-weight="normal">Methylation level = C / (C + T), counted per site across all reads</text>
+</svg>

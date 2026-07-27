@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. QC &amp; trimming &middot; NGS Tutorial by Ankur</title>
+<meta name="description" content="Learn next-generation sequencing analysis for free.">
+<link rel="preload" href="assets/fonts/source-serif-4-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#129516;</text></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+  <a class="brand" href="index.html"><span class="bmark">NGS</span><b>Tutorial</b><span class="byline">by Ankur</span></a>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Filter chapters&hellip;" autocomplete="off"></div>
+  <button id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark">&#9789;</button>
+</header>
+<div class="layout">
+  <nav id="sidebar" class="sidebar"><div class="nav-sec">Getting started</div><ul>
+<li><a href="index.html" data-nav>Home &amp; roadmap</a></li>
+<li><a href="basics.html" data-nav>1. Sequencing basics</a></li>
+<li><a href="platforms.html" data-nav>2. Platforms &amp; chemistries</a></li>
+<li><a href="formats.html" data-nav>3. File formats</a></li>
+<li><a href="linux.html" data-nav>4. Linux &amp; setup</a></li>
+</ul>
+<div class="nav-sec">Core workflows</div><ul>
+<li><a href="qc.html" class="active" data-nav>5. QC &amp; trimming</a></li>
+<li><a href="alignment.html" data-nav>6. Alignment</a></li>
+<li><a href="variants.html" data-nav>7. DNA variant calling</a></li>
+<li><a href="sv-cnv.html" data-nav>8. SV &amp; CNV</a></li>
+<li><a href="rnaseq.html" data-nav>9. Bulk RNA-seq</a></li>
+<li><a href="scrnaseq.html" data-nav>10. Single-cell RNA-seq</a></li>
+<li><a href="epigenomics.html" data-nav>11. ChIP / ATAC / CUT&amp;RUN</a></li>
+<li><a href="methylation.html" data-nav>12. Methylation</a></li>
+<li><a href="metagenomics.html" data-nav>13. Metagenomics</a></li>
+<li><a href="longread.html" data-nav>14. Long reads</a></li>
+<li><a href="assembly.html" data-nav>15. De novo assembly</a></li>
+</ul>
+<div class="nav-sec">Level up</div><ul>
+<li><a href="plants.html" data-nav>16. Plant &amp; crop genomics</a></li>
+<li><a href="stats.html" data-nav>17. Statistics</a></li>
+<li><a href="pipelines.html" data-nav>18. Nextflow &amp; Snakemake</a></li>
+<li><a href="projects.html" data-nav>19. Practice projects</a></li>
+<li><a href="cheatsheet.html" data-nav>Command cheat sheet</a></li>
+<li><a href="glossary.html" data-nav>Glossary</a></li>
+<li><a href="resources.html" data-nav>Free resources</a></li>
+</ul></nav>
+  <main id="main" class="content">
+    <div class="crumbs">Home / 5. QC &amp; trimming</div>
+    <h1>5. Quality control &amp; read trimming</h1><p class="lede">How to look at raw reads, interpret every FastQC module, and clean the data without destroying it.</p><div class="callout key"><div class="c-title">Key idea</div><div><p>QC is not a box-ticking exercise. It is where you decide whether the experiment worked, what the artefacts are, and which parameters the rest of the pipeline needs. Never skip it, and always run it <i>again</i> after trimming.</p></div></div><h2 id="5-1-the-qc-workflow">5.1 The QC workflow</h2><figure class="flow" data-flow data-total="7"><figcaption><span class="fig-tag">Workflow</span>Raw reads to analysis-ready reads<span class="fig-hint">Click any step for details</span></figcaption><div class="flow-body"><button class="fnode" type="button" aria-expanded="false" aria-controls="raw-reads-to-analysis-ready-reads-0-d" data-step="0"><span class="fnum"><span>1</span></span><span class="fbody"><b>Verify integrity</b><span class="fmeta">md5sum -c; check read counts of R1 == R2</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="raw-reads-to-analysis-ready-reads-0-d"><div class="fdetail-in"><p>Confirm the transfer was not truncated and that R1 and R2 contain the same number of reads. A mismatched pair count breaks every downstream aligner.</p><div class="fd-cmd">md5sum -c md5sums.txt
+paste <(zcat R1.fq.gz|wc -l) <(zcat R2.fq.gz|wc -l)</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="raw-reads-to-analysis-ready-reads-1-d" data-step="1"><span class="fnum"><span>2</span></span><span class="fbody"><b>FastQC on raw reads</b><span class="fmeta">per-base quality, adapters, duplication, overrepresented sequences</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="raw-reads-to-analysis-ready-reads-1-d"><div class="fdetail-in"><p>Generates per-module diagnostics: quality by cycle, adapter content, duplication, GC and overrepresented sequences. Judge each module against your assay &mdash; several always fail legitimately for RNA-seq or amplicons.</p><div class="fd-cmd">fastqc -t 8 -o 01_qc 00_raw/*.fastq.gz</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="raw-reads-to-analysis-ready-reads-2-d" data-step="2"><span class="fnum"><span>3</span></span><span class="fbody"><b>MultiQC</b><span class="fmeta">aggregate all samples into one report; spot outlier samples</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="raw-reads-to-analysis-ready-reads-2-d"><div class="fdetail-in"><p>Aggregates every report into one page so you compare samples rather than inspecting them individually. This is where batch effects and failed libraries reveal themselves.</p><div class="fd-cmd">multiqc 01_qc -o 01_qc -n raw_multiqc_report</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="raw-reads-to-analysis-ready-reads-3-d" data-step="3"><span class="fnum"><span>4</span></span><span class="fbody"><b>Decide on trimming</b><span class="fmeta">adapters? quality tails? poly-G? poly-A? length filter?</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="raw-reads-to-analysis-ready-reads-3-d"><div class="fdetail-in"><p>Decide from the evidence, not habit. Adapter content means trim adapters; a quality cliff means trim tails; two-colour chemistry means check for poly-G; short inserts mean expect read-through.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="raw-reads-to-analysis-ready-reads-4-d" data-step="4"><span class="fnum"><span>5</span></span><span class="fbody"><b>Trim with fastp / Trimmomatic / Trim Galore</b><span class="fmeta">keep the log &mdash; it is your record of what was removed</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="raw-reads-to-analysis-ready-reads-4-d"><div class="fdetail-in"><p>fastp does adapter detection, quality trimming, poly-G removal and length filtering in one pass and writes its own report. Trimmomatic is the classic alternative: slower and it needs an explicit adapter FASTA, but every step is spelled out in the command, which is why so many published pipelines use it. Keep the log either way &mdash; it is your record of what was removed.</p><div class="fd-cmd">fastp -i R1.fq.gz -I R2.fq.gz -o t1.fq.gz -O t2.fq.gz \
+  --detect_adapter_for_pe --cut_tail -l 36 \
+  --trim_poly_g -w 8 -j qc/s.json -h qc/s.html</div><div class="fd-cmd">trimmomatic PE -threads 8 R1.fq.gz R2.fq.gz \
+  R1.paired.fq.gz R1.unpaired.fq.gz R2.paired.fq.gz R2.unpaired.fq.gz \
+  ILLUMINACLIP:TruSeq3-PE-2.fa:2:30:10:2:True \
+  LEADING:3 TRAILING:3 SLIDINGWINDOW:4:20 MINLEN:36</div></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="raw-reads-to-analysis-ready-reads-5-d" data-step="5"><span class="fnum"><span>6</span></span><span class="fbody"><b>FastQC + MultiQC again</b><span class="fmeta">confirm the artefacts are gone and you did not over-trim</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="raw-reads-to-analysis-ready-reads-5-d"><div class="fdetail-in"><p>Verify the artefact is gone and that you have not over-trimmed: read length should still be mostly intact and you should retain &gt;95% of reads in a healthy library.</p></div></div><div class="farrow">&#9660;</div><button class="fnode" type="button" aria-expanded="false" aria-controls="raw-reads-to-analysis-ready-reads-6-d" data-step="6"><span class="fnum"><span>7</span></span><span class="fbody"><b>Contamination screen (optional)</b><span class="fmeta">FastQ Screen / Kraken2 &mdash; is there mouse, mycoplasma, adapter dimer?</span></span><span class="fchev">&#9654;</span></button><div class="fdetail" id="raw-reads-to-analysis-ready-reads-6-d"><div class="fdetail-in"><p>Optional but cheap. Screen a subsample against a microbial or multi-genome database to catch mycoplasma, E. coli, mouse-in-human xenografts or index hopping.</p><div class="fd-cmd">kraken2 --db k2_standard --threads 8 --report screen.report sub.fq.gz</div></div></div></div><div class="flow-foot"><button type="button" data-fprev disabled>&larr; Prev</button><button type="button" data-fnext>Next step &rarr;</button><span class="flow-prog"><i></i></span><span class="flow-count">0 / 7</span><button type="button" data-freset>Reset</button></div></figure><h2 id="5-2-running-fastqc">5.2 Running FastQC</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">mkdir -p 01_qc
+fastqc -t 8 -o 01_qc 00_raw/*.fastq.gz
+
+# Aggregate everything (QC, trimming logs, alignment stats) into one HTML report
+multiqc 01_qc -o 01_qc -n raw_multiqc_report</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Started analysis of sample1_R1.fastq.gz
+Approx 5% complete for sample1_R1.fastq.gz
+...
+Analysis complete for sample1_R1.fastq.gz
+
+[INFO   ]         multiqc : Search path : /project/01_qc
+[INFO   ]          fastqc : Found 12 reports
+[INFO   ]         multiqc : Report      : 01_qc/raw_multiqc_report.html</code></pre></div><p>FastQC writes <code>sample_fastqc.html</code> (open in a browser) and <code>sample_fastqc.zip</code> containing the raw numbers in <code>fastqc_data.txt</code> &mdash; useful for scripting:</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">unzip -p 01_qc/sample1_R1_fastqc.zip sample1_R1_fastqc/summary.txt</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>PASS    Basic Statistics        sample1_R1.fastq.gz
+PASS    Per base sequence quality       sample1_R1.fastq.gz
+PASS    Per sequence quality scores     sample1_R1.fastq.gz
+WARN    Per base sequence content       sample1_R1.fastq.gz
+PASS    Per sequence GC content sample1_R1.fastq.gz
+PASS    Per base N content      sample1_R1.fastq.gz
+PASS    Sequence Length Distribution    sample1_R1.fastq.gz
+WARN    Sequence Duplication Levels     sample1_R1.fastq.gz
+FAIL    Adapter Content sample1_R1.fastq.gz</code></pre></div><figure class="sfig" style="max-width:680px"><div class="sfig-img"><img src="assets/fig/qc_perbase_quality.svg" alt="The FastQC per-base quality plot you will look at most often. Quality declines toward the 3&prime; end because clusters lose synchrony (phasing and pre-phasing) as cycles accumulate. A gentle decline like this is normal; a sudden mid-read collapse is an instrument problem." loading="lazy"></div><figcaption><b>Figure 1.</b> The FastQC per-base quality plot you will look at most often. Quality declines toward the 3&prime; end because clusters lose synchrony (phasing and pre-phasing) as cycles accumulate. A gentle decline like this is normal; a sudden mid-read collapse is an instrument problem.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><h2 id="5-3-interpreting-every-fastqc-module">5.3 Interpreting every FastQC module</h2><div class="callout warn"><div class="c-title">Watch out</div><div><p>FastQC's PASS/WARN/FAIL flags assume a random-fragment DNA library. For RNA-seq, amplicon, bisulfite or single-cell data, several modules <b>always</b> fail and that is completely normal. Judge modules against the biology of your assay, not the traffic lights.</p></div></div><div class="tablewrap"><table class=""><thead><tr><th>Module</th><th>What good looks like</th><th>Common causes of failure</th><th>Action</th></tr></thead><tbody><tr><td><b>Per base sequence quality</b></td><td>Boxes in the green zone across the read; gentle decline at the 3&prime; end</td><td>Long runs, overloaded flow cell, bubbles; a sudden mid-read crash means an instrument problem</td><td>Quality-trim 3&prime; ends; if median &lt;Q20 early, consider re-sequencing</td></tr><tr><td><b>Per tile sequence quality</b></td><td>Uniform blue</td><td>Bubbles, smudges, or a bad tile on the flow cell</td><td>If localised, usually harmless; if widespread, flag to the sequencing facility</td></tr><tr><td><b>Per sequence quality scores</b></td><td>Single sharp peak at high Q</td><td>A secondary low-Q peak = a subpopulation of bad clusters</td><td>Filter reads by mean quality</td></tr><tr><td><b>Per base sequence content</b></td><td>Four flat parallel lines</td><td>Bias in first 10&ndash;12 bases is <i>expected</i> for random-hexamer-primed RNA-seq; a skew at the very end means adapter read-through</td><td>Usually leave RNA-seq bias alone (aligners cope); trim adapters</td></tr><tr><td><b>Per sequence GC content</b></td><td>Smooth normal curve matching the organism</td><td>Bimodal/shouldered = contamination or a second organism; sharp spike = adapter dimer or rRNA</td><td>Screen for contamination (Kraken2, FastQ Screen)</td></tr><tr><td><b>Per base N content</b></td><td>Flat at zero</td><td>Instrument failure at specific cycles</td><td>Trim those cycles</td></tr><tr><td><b>Sequence length distribution</b></td><td>Single spike at the read length (raw data)</td><td>After trimming a spread is normal</td><td>Nothing; enforce a minimum length</td></tr><tr><td><b>Sequence duplication levels</b></td><td>Most sequences appear once</td><td>High duplication in RNA-seq is normal (highly expressed genes) and in amplicons is guaranteed; in WGS it means low library complexity / over-amplification</td><td>For DNA, mark duplicates later; for RNA, do not deduplicate without UMIs</td></tr><tr><td><b>Overrepresented sequences</b></td><td>None, or annotated as adapters</td><td>Adapters, rRNA, globin, poly-A, mycoplasma</td><td>BLAST the sequence to identify it; deplete in future preps</td></tr><tr><td><b>Adapter content</b></td><td>Flat at zero</td><td>Insert shorter than read length &rarr; read-through</td><td>Trim adapters &mdash; mandatory</td></tr></tbody></table></div><figure class="sfig" style="max-width:580px"><div class="sfig-img"><img src="assets/fig/insert_size.svg" alt="Insert size distribution separates a good library from a failed one. A clean unimodal peak well above the read length is what you want; a sharp spike near 120&ndash;150 bp is adapter dimer, and inserts shorter than the read length cause adapter read-through." loading="lazy"></div><figcaption><b>Figure 2.</b> Insert size distribution separates a good library from a failed one. A clean unimodal peak well above the read length is what you want; a sharp spike near 120&ndash;150 bp is adapter dimer, and inserts shorter than the read length cause adapter read-through.<span class="fig-note">Simulated from realistic distributions to illustrate what real output looks like.</span></figcaption></figure><h2 id="5-4-trimming-with-fastp-recommended-default">5.4 Trimming with fastp (recommended default)</h2><p>fastp does adapter detection, quality trimming, poly-G/poly-X removal, length filtering, and produces its own HTML report &mdash; in one fast multi-threaded pass. It is the simplest good choice for most projects.</p><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">fastp \
+  -i 00_raw/sample1_R1.fastq.gz -I 00_raw/sample1_R2.fastq.gz \
+  -o 02_trimmed/sample1_R1.fq.gz -O 02_trimmed/sample1_R2.fq.gz \
+  --detect_adapter_for_pe \
+  --qualified_quality_phred 20 \
+  --unqualified_percent_limit 40 \
+  --cut_front --cut_tail --cut_window_size 4 --cut_mean_quality 20 \
+  --length_required 36 \
+  --trim_poly_g \
+  --correction \
+  --thread 8 \
+  --html 01_qc/sample1_fastp.html --json 01_qc/sample1_fastp.json \
+  2&gt; logs/sample1_fastp.log</code></pre></div><details class="acc"><summary>What every flag means</summary><div class="acc-body"><dl class="kv"><dt>--detect_adapter_for_pe</dt><dd>Auto-detect adapters by overlap analysis instead of you guessing the sequence.</dd><dt>--qualified_quality_phred 20</dt><dd>A base is 'qualified' if Q &ge; 20.</dd><dt>--unqualified_percent_limit 40</dt><dd>Discard the read if &gt;40% of bases are unqualified.</dd><dt>--cut_front / --cut_tail</dt><dd>Sliding-window trimming from the 5&prime; and 3&prime; ends.</dd><dt>--cut_window_size 4 --cut_mean_quality 20</dt><dd>Cut while the mean Q of a 4-base window is below 20.</dd><dt>--length_required 36</dt><dd>Drop reads shorter than 36 bp after trimming (too short to map uniquely).</dd><dt>--trim_poly_g</dt><dd>Remove two-colour-chemistry poly-G artefacts (auto-enabled for NextSeq/NovaSeq).</dd><dt>--correction</dt><dd>For overlapping pairs, correct mismatched bases using the higher-quality mate.</dd><dt>--thread 8</dt><dd>CPU threads.</dd></dl></div></details><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>Read1 before filtering:
+total reads: 24881354
+total bases: 3732203100
+Q20 bases: 3625841122(97.1499%)
+Q30 bases: 3489002211(93.4838%)
+
+Read1 after filtering:
+total reads: 24102887
+total bases: 3512994477
+Q20 bases: 3466102934(98.6653%)
+Q30 bases: 3354928811(95.5011%)
+
+Filtering result:
+reads passed filter: 48205774
+reads failed due to low quality: 1382914
+reads failed due to too many N: 4218
+reads failed due to too short: 169802
+reads with adapter trimmed: 5218844
+bases trimmed due to adapters: 141892051
+
+Duplication rate: 8.412%
+Insert size peak (evaluated by paired-end reads): 218
+
+JSON report: 01_qc/sample1_fastp.json
+HTML report: 01_qc/sample1_fastp.html</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>Read that output as a report card: &gt;95% of reads passing, Q30 above 90%, adapter trimming affecting a modest fraction, and an insert-size peak comfortably above your read length. Here the peak (218) is only slightly above 2&times;150, which is exactly why 21% of reads needed adapter trimming.</p></div></div><h2 id="5-5-trimmomatic-mdash-the-classic-step-by-step-trimmer">5.5 Trimmomatic &mdash; the classic, step-by-step trimmer</h2><p>Trimmomatic is the most widely cited read trimmer in the literature and is still the default in many institutional and published pipelines, so you will meet it constantly. Unlike fastp, it does not auto-detect anything: you hand it an explicit, <b>ordered list of operations</b> and it applies them one after another, left to right. That verbosity is its strength &mdash; the command is a complete, unambiguous record of exactly what was done to your reads.</p><div class="callout warn"><div class="c-title">Watch out</div><div><p><b>Order matters, and it is not commutative.</b> Trimmomatic executes steps in the order you write them. Put <code>MINLEN</code> first and it filters on the untrimmed length, which is almost never what you want. The near-universal convention is: <code>ILLUMINACLIP</code> &rarr; <code>LEADING</code> &rarr; <code>TRAILING</code> &rarr; <code>SLIDINGWINDOW</code> &rarr; <code>MINLEN</code> &mdash; clip adapters, tidy the ends, scan the interior, then discard whatever became too short.</p></div></div><h3 id="installation-and-invocation">Installation and invocation</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">mamba create -n ngs-qc -y trimmomatic
+conda activate ngs-qc
+
+# The conda build provides a wrapper, so this works:
+trimmomatic PE -version
+
+# If you downloaded the .jar manually instead, call it through java:
+java -jar /path/to/trimmomatic-0.39.jar PE -version
+
+# Where are the bundled adapter FASTA files?
+ls $CONDA_PREFIX/share/trimmomatic*/adapters/</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>0.39
+NexteraPE-PE.fa   TruSeq2-PE.fa   TruSeq2-SE.fa   TruSeq3-PE-2.fa
+TruSeq3-PE.fa     TruSeq3-SE.fa</code></pre></div><div class="callout warn"><div class="c-title">The most common Trimmomatic mistake</div><div><p>Note that path. Trimmomatic will <b>not</b> find the adapter file for you &mdash; if you pass a filename that does not exist, older versions print a warning and carry on <i>without clipping any adapters at all</i>. Always check the log line reporting how many read pairs were adapter-trimmed.</p></div></div><h3 id="paired-end-run-mdash-the-standard-recipe">Paired-end run &mdash; the standard recipe</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">trimmomatic PE -threads 8 -phred33 \
+  -trimlog logs/sample1.trimlog \
+  00_raw/sample1_R1.fastq.gz 00_raw/sample1_R2.fastq.gz \
+  02_trimmed/sample1_R1.paired.fq.gz 02_trimmed/sample1_R1.unpaired.fq.gz \
+  02_trimmed/sample1_R2.paired.fq.gz 02_trimmed/sample1_R2.unpaired.fq.gz \
+  ILLUMINACLIP:$CONDA_PREFIX/share/trimmomatic/adapters/TruSeq3-PE-2.fa:2:30:10:2:True \
+  LEADING:3 \
+  TRAILING:3 \
+  SLIDINGWINDOW:4:20 \
+  MINLEN:36 \
+  2&gt; logs/sample1.trimmomatic.log</code></pre></div><div class="callout key"><div class="c-title">Key idea</div><div><p><b>Paired-end mode produces four output files, not two.</b> You must name all four, in the order R1-paired, R1-unpaired, R2-paired, R2-unpaired. The <i>paired</i> files contain reads whose mate also survived &mdash; those are what you feed to the aligner. The <i>unpaired</i> (orphan) files contain reads whose mate was discarded; most people ignore them, though they can be aligned separately in single-end mode to squeeze out a little extra coverage for assembly.</p></div></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code>TrimmomaticPE: Started with arguments:
+ -threads 8 -phred33 -trimlog logs/sample1.trimlog ...
+Using PrefixPair: 'TACACTCTTTCCCTACACGACGCTCTTCCGATCT' and 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
+Using Long Clipping Sequence: 'AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC'
+Using Long Clipping Sequence: 'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTA'
+ILLUMINACLIP: Using 1 prefix pairs, 4 forward/reverse sequences, 0 forward only sequences, 0 reverse only sequences
+Input Read Pairs: 24881354
+  Both Surviving: 23884201 (95.99%)
+  Forward Only Surviving: 621884 (2.50%)
+  Reverse Only Surviving: 188402 (0.76%)
+  Dropped: 186867 (0.75%)
+TrimmomaticPE: Completed successfully</code></pre></div><p>Those five numbers are your report card. <b>Both Surviving</b> above ~90% is healthy. A large <b>Forward Only</b> fraction means read 2 was much worse than read 1 (common, since R2 is sequenced last). A high <b>Dropped</b> percentage means either genuinely poor data or &mdash; far more often &mdash; that your trimming settings are too aggressive.</p><h3 id="every-step-explained">Every step explained</h3><div class="tablewrap"><table class=""><thead><tr><th>Step</th><th>Syntax</th><th>What it does</th><th>When to use it</th></tr></thead><tbody><tr><td><b>ILLUMINACLIP</b></td><td><code>fasta:seedMismatches:palindromeClip:simpleClip:minAdapterLen:keepBothReads</code></td><td>Finds and removes adapter sequence using both simple and palindrome alignment</td><td>Always. This is the step that matters most</td></tr><tr><td><b>LEADING</b></td><td><code>LEADING:3</code></td><td>Removes bases from the <i>start</i> of the read while quality is below the threshold</td><td>Use a low value (3). Q3 in Illumina data marks a segment the instrument itself flagged as bad</td></tr><tr><td><b>TRAILING</b></td><td><code>TRAILING:3</code></td><td>Same, from the <i>end</i> of the read</td><td>Low value (3) for the same reason</td></tr><tr><td><b>SLIDINGWINDOW</b></td><td><code>SLIDINGWINDOW:4:20</code></td><td>Scans with a 4-base window and cuts once the window's mean quality drops below 20</td><td>The main quality trimmer. 4:20 is the standard; 4:15 is gentler</td></tr><tr><td><b>MINLEN</b></td><td><code>MINLEN:36</code></td><td>Drops the read entirely if it is shorter than this <i>after</i> all previous steps</td><td>Always last. 36 for typical DNA/RNA; raise to ~50 for assembly</td></tr><tr><td><b>CROP</b></td><td><code>CROP:140</code></td><td>Truncates every read to this length from the start, regardless of quality</td><td>When the last N cycles failed across the whole run</td></tr><tr><td><b>HEADCROP</b></td><td><code>HEADCROP:10</code></td><td>Removes exactly N bases from the start of every read</td><td>Random-hexamer bias in RNA-seq, or the fill-in bias in bisulfite libraries</td></tr><tr><td><b>AVGQUAL</b></td><td><code>AVGQUAL:20</code></td><td>Drops the read if its mean quality is below the threshold</td><td>Optional extra filter</td></tr><tr><td><b>TOPHRED33</b></td><td><code>TOPHRED33</code></td><td>Converts quality encoding to Phred+33</td><td>Rescuing ancient pre-2011 Phred+64 data</td></tr></tbody></table></div><h3 id="decoding-the-illuminaclip-parameters">Decoding the ILLUMINACLIP parameters</h3><p>This is the step everyone copies without understanding. The six colon-separated fields are:</p><dl class="kv"><dt><code>TruSeq3-PE-2.fa</code></dt><dd>The adapter FASTA. Use <b>TruSeq3-PE-2.fa</b> for modern paired-end Illumina (it contains the extra sequences needed for palindrome detection), <b>NexteraPE-PE.fa</b> for Nextera/tagmentation libraries including ATAC-seq.</dd><dt><code>2</code> &mdash; seed mismatches</dt><dd>How many mismatches are tolerated in the initial 16-base seed. 2 is standard; raising it slows things down for little gain.</dd><dt><code>30</code> &mdash; palindrome clip threshold</dt><dd>Alignment score required for palindrome (read-through) detection. 30 corresponds to about 50 matching bases. This mode is very accurate, so a high threshold is safe.</dd><dt><code>10</code> &mdash; simple clip threshold</dt><dd>Score required to clip an adapter found directly in one read. 10 is roughly 17 bases. Lowering it below ~8 starts trimming real sequence by chance.</dd><dt><code>2</code> &mdash; minAdapterLength</dt><dd><i>Optional, palindrome mode only.</i> The shortest adapter fragment worth removing. The default is 8; setting <b>2</b> makes read-through detection far more sensitive and is widely recommended.</dd><dt><code>True</code> &mdash; keepBothReads</dt><dd><i>Optional, palindrome mode only.</i> After read-through, the two mates carry the same insert, so R2 is technically redundant. <b>Set this to True</b> &mdash; otherwise R2 is deleted and your pairs silently become singletons, which breaks most aligners' expectations.</dd></dl><figure class="sfig"><div class="sfig-img"><img src="assets/fig/illuminaclip.svg" alt="Trimmomatic clips adapters two ways. Simple mode aligns the adapter against a single read and needs roughly 17 bases to trigger. Palindrome mode aligns read 1 against the reverse complement of read 2, so when the insert is shorter than the read length it can detect read-through down to a couple of bases." loading="lazy"></div><figcaption><b>Figure 3.</b> Trimmomatic clips adapters two ways. Simple mode aligns the adapter against a single read and needs roughly 17 bases to trigger. Palindrome mode aligns read 1 against the reverse complement of read 2, so when the insert is shorter than the read length it can detect read-through down to a couple of bases.<span class="fig-note">Schematic.</span></figcaption></figure><h3 id="single-end-mode">Single-end mode</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">trimmomatic SE -threads 8 -phred33 \
+  00_raw/sample1.fastq.gz 02_trimmed/sample1.trimmed.fq.gz \
+  ILLUMINACLIP:TruSeq3-SE.fa:2:30:10 \
+  LEADING:3 TRAILING:3 SLIDINGWINDOW:4:20 MINLEN:36</code></pre></div><p>Single-end mode takes one input and one output, and the <code>SE</code> adapter FASTA. Note that palindrome mode is unavailable here &mdash; with only one read there is nothing to align against &mdash; so short adapter tails are harder to catch. This is one concrete reason paired-end data is easier to clean.</p><h3 id="looping-over-many-samples">Looping over many samples</h3><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash">#!/usr/bin/env bash
+set -euo pipefail
+ADAPTERS="$CONDA_PREFIX/share/trimmomatic/adapters/TruSeq3-PE-2.fa"
+mkdir -p 02_trimmed logs
+
+for r1 in 00_raw/*_R1.fastq.gz; do
+    sample=$(basename "$r1" _R1.fastq.gz)
+    echo "[$(date +%T)] Trimming $sample"
+    trimmomatic PE -threads 8 -phred33 \
+      "00_raw/${sample}_R1.fastq.gz" "00_raw/${sample}_R2.fastq.gz" \
+      "02_trimmed/${sample}_R1.paired.fq.gz" "02_trimmed/${sample}_R1.unpaired.fq.gz" \
+      "02_trimmed/${sample}_R2.paired.fq.gz" "02_trimmed/${sample}_R2.unpaired.fq.gz" \
+      "ILLUMINACLIP:${ADAPTERS}:2:30:10:2:True" \
+      LEADING:3 TRAILING:3 SLIDINGWINDOW:4:20 MINLEN:36 \
+      2&gt; "logs/${sample}.trimmomatic.log"
+done
+
+# MultiQC parses Trimmomatic logs natively
+multiqc logs/ 01_qc/ -o 01_qc -n post_trim_report</code></pre></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>Skip <code>-trimlog</code> for production runs. It writes one line per read &mdash; a 25 million read pair sample produces a multi-gigabyte text file. Use it only when debugging on a small subset. The summary written to stderr is what you actually want, and MultiQC reads it.</p></div></div><h3 id="trimmomatic-vs-fastp-vs-trim-galore-mdash-which-should-you-use">Trimmomatic vs fastp vs Trim Galore &mdash; which should you use?</h3><div class="tablewrap"><table class=""><thead><tr><th></th><th>Trimmomatic</th><th>fastp</th><th>Trim Galore</th></tr></thead><tbody><tr><td>Language / runtime</td><td>Java</td><td>C++</td><td>Perl wrapper around Cutadapt</td></tr><tr><td>Speed (30&times; WGS)</td><td>Slowest (~3&ndash;5&times; fastp)</td><td>Fastest</td><td>Moderate</td></tr><tr><td>Adapter detection</td><td>Manual &mdash; you supply the FASTA</td><td>Automatic (overlap analysis)</td><td>Automatic for common kits</td></tr><tr><td>QC report</td><td>None (text summary only)</td><td>HTML + JSON</td><td>Runs FastQC for you</td></tr><tr><td>Poly-G / poly-X removal</td><td>No</td><td>Yes</td><td>Via <code>--nextseq</code></td></tr><tr><td>Overlap base correction</td><td>No</td><td>Yes (<code>--correction</code>)</td><td>No</td></tr><tr><td>Control over step order</td><td><b>Explicit and total</b></td><td>Fixed internal order</td><td>Limited</td></tr><tr><td>Output files (PE)</td><td>4 (paired + unpaired)</td><td>2</td><td>2 + reports</td></tr><tr><td>Best for</td><td>Reproducing published pipelines; when you need exact, documented control</td><td>New projects; speed and built-in QC</td><td>RNA-seq and bisulfite (RRBS-aware)</td></tr></tbody></table></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p><b>Practical recommendation.</b> For a new project, fastp is the better default: faster, auto-detecting, and it hands you a QC report. Choose Trimmomatic when you are reproducing a published analysis, following a lab SOP that specifies it, or when you genuinely need a step sequence that other tools will not let you express. All three produce very similar results on typical data &mdash; the choice matters far less than remembering to trim adapters at all.</p></div></div><h2 id="5-6-other-trimmers-trim-galore-and-cutadapt">5.6 Other trimmers: Trim Galore and Cutadapt</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Trim Galore (wrapper around Cutadapt + FastQC) - very popular for RNA-seq and bisulfite
+trim_galore --paired --quality 20 --length 36 --fastqc \
+  --output_dir 02_trimmed 00_raw/sample1_R1.fastq.gz 00_raw/sample1_R2.fastq.gz
+
+# RRBS bisulfite libraries need special handling of the MspI fill-in
+trim_galore --paired --rrbs --output_dir 02_trimmed R1.fastq.gz R2.fastq.gz
+
+# Cutadapt with explicit adapter sequences (when you know them)
+cutadapt -a AGATCGGAAGAGCACACGTCTGAACTCCAGTCA \
+         -A AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT \
+         -q 20 -m 36 -j 8 \
+         -o 02_trimmed/s1_R1.fq.gz -p 02_trimmed/s1_R2.fq.gz \
+         00_raw/sample1_R1.fastq.gz 00_raw/sample1_R2.fastq.gz</code></pre></div><h3 id="common-adapter-sequences">Common adapter sequences</h3><div class="tablewrap"><table class=""><thead><tr><th>Kit</th><th>Read 1 adapter</th><th>Read 2 adapter</th><th>Trimmomatic FASTA</th></tr></thead><tbody><tr><td>Illumina TruSeq</td><td><code>AGATCGGAAGAGCACACGTCTGAACTCCAGTCA</code></td><td><code>AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT</code></td><td><code>TruSeq3-PE-2.fa</code></td></tr><tr><td>Nextera / Tn5 (incl. ATAC)</td><td><code>CTGTCTCTTATACACATCT</code></td><td><code>CTGTCTCTTATACACATCT</code></td><td><code>NexteraPE-PE.fa</code></td></tr><tr><td>BGI/MGI</td><td><code>AAGTCGGAGGCCAAGCGGTC</code></td><td><code>AAGTCGGATCGTAGCCATGT</code></td><td>&mdash; (supply your own)</td></tr><tr><td>Small RNA (TruSeq)</td><td><code>TGGAATTCTCGGGTGCCAAGG</code></td><td>&mdash;</td><td>&mdash; (supply your own)</td></tr></tbody></table></div><h2 id="5-7-how-much-trimming-is-too-much">5.7 How much trimming is too much?</h2><ul class="bullets"><li><b>Always</b> remove adapters. There is no downside.</li><li><b>Be gentle with quality trimming.</b> Modern aligners soft-clip bad ends themselves. Aggressive trimming (e.g. Q30 sliding windows) shortens reads, reduces mappability and can <i>bias</i> variant calling by removing the very reads carrying a mismatch.</li><li><b>Never quality-trim before base-quality-score-recalibration-based workflows more than necessary</b> &mdash; GATK best practices assume mild trimming only.</li><li><b>For RNA-seq quantification</b>, adapter trimming plus a light quality trim is enough; several benchmarks show aggressive trimming reduces accuracy.</li><li><b>For de novo assembly</b>, be stricter &mdash; errors cost you graph complexity.</li><li><b>Enforce a minimum length</b> (usually 30&ndash;36 bp) so short reads do not multi-map everywhere.</li></ul><h2 id="5-8-contamination-screening">5.8 Contamination screening</h2><div class="codeblock"><div class="cb-head"><span class="cb-lang">bash</span><button class="copy" type="button">Copy</button></div><pre><code class="lang-bash"># Quick taxonomic screen of a subsample with Kraken2
+seqkit sample -n 200000 -s 1 00_raw/sample1_R1.fastq.gz -o /tmp/sub.fq.gz
+kraken2 --db /refs/kraken2/standard --threads 8 --report screen.report /tmp/sub.fq.gz &gt; /dev/null
+head -8 screen.report</code></pre></div><div class="codeblock output"><div class="cb-head"><span class="cb-lang">terminal output</span><button class="copy" type="button">Copy</button></div><pre><code> 92.41  184820  184820  U       0       unclassified
+  7.59   15180     102  R       1       root
+  7.12   14240      88  D       2         Bacteria
+  0.31     620      12  D    2759         Eukaryota
+  0.28     560     560  S    4932           Saccharomyces cerevisiae</code></pre></div><p>For human samples a high unclassified fraction is expected (the standard Kraken DB is microbial). What you are looking for is an unexpected <i>dominant</i> species &mdash; mycoplasma, E. coli, yeast, or mouse in a human xenograft.</p><h2 id="5-9-qc-acceptance-checklist">5.9 QC acceptance checklist</h2><div class="tablewrap"><table class=""><thead><tr><th>Metric</th><th>Green</th><th>Amber</th><th>Red</th></tr></thead><tbody><tr><td>% bases &ge; Q30</td><td>&gt;90%</td><td>80&ndash;90%</td><td>&lt;80%</td></tr><tr><td>Reads passing filter</td><td>&gt;95%</td><td>85&ndash;95%</td><td>&lt;85%</td></tr><tr><td>Adapter content after trimming</td><td>&lt;0.1%</td><td>0.1&ndash;1%</td><td>&gt;1%</td></tr><tr><td>Duplication (WGS)</td><td>&lt;15%</td><td>15&ndash;30%</td><td>&gt;30%</td></tr><tr><td>GC distribution</td><td>Matches expectation</td><td>Slight shoulder</td><td>Clearly bimodal</td></tr><tr><td>Insert size peak</td><td>&gt; read length, unimodal</td><td>Broad</td><td>Peak below read length (huge read-through)</td></tr><tr><td>Sample-to-sample consistency</td><td>All similar in MultiQC</td><td>One mild outlier</td><td>Outliers correlate with condition (= batch effect)</td></tr></tbody></table></div><div class="callout tip"><div class="c-title">Pro tip</div><div><p>Look at MultiQC <b>before</b> you look at your biology. If one sample is an outlier in library size, duplication or GC, decide what to do with it <i>now</i> &mdash; not after it has distorted your differential expression results.</p></div></div>
+    <nav class="pager"><a class="pg prev" href="linux.html"><span>&larr; Previous</span><b>4. Linux &amp; setup</b></a><a class="pg next" href="alignment.html"><span>Next &rarr;</span><b>6. Alignment</b></a></nav>
+    <footer class="foot">
+      <p><strong>NGS Tutorial by Ankur</strong> &mdash; a free, open, offline-capable course in next-generation sequencing analysis.</p>
+      <p class="muted">All commands are illustrative teaching examples. Always check the current documentation of each tool
+      and validate parameters against your own data, reference build and experimental design.</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">On this page</div><ul id="tocList"></ul></aside>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>
